@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.services.external.base import (
     AirQualityProvider,
@@ -79,7 +79,7 @@ class MockWeatherProvider(WeatherProvider):
             enabled=True,
             status="healthy",
             latency_ms=1.0,
-            last_success=datetime.now(timezone.utc),
+            last_success=datetime.now(UTC),
         )
 
 
@@ -121,7 +121,7 @@ class MockClimateProvider(ClimateProvider):
             enabled=True,
             status="healthy",
             latency_ms=1.0,
-            last_success=datetime.now(timezone.utc),
+            last_success=datetime.now(UTC),
         )
 
 
@@ -178,7 +178,7 @@ class MockGeocodingProvider(GeocodingProvider):
             enabled=True,
             status="healthy",
             latency_ms=1.0,
-            last_success=datetime.now(timezone.utc),
+            last_success=datetime.now(UTC),
         )
 
 
@@ -213,7 +213,7 @@ class MockAirQualityProvider(AirQualityProvider):
             enabled=True,
             status="healthy",
             latency_ms=1.0,
-            last_success=datetime.now(timezone.utc),
+            last_success=datetime.now(UTC),
         )
 
 
@@ -241,7 +241,7 @@ class MockElevationProvider(ElevationProvider):
             enabled=True,
             status="healthy",
             latency_ms=1.0,
-            last_success=datetime.now(timezone.utc),
+            last_success=datetime.now(UTC),
         )
 
 
@@ -288,7 +288,7 @@ class MockBiodiversityProvider(BiodiversityProvider):
             enabled=True,
             status="healthy",
             latency_ms=1.0,
-            last_success=datetime.now(timezone.utc),
+            last_success=datetime.now(UTC),
         )
 
 
@@ -327,5 +327,5 @@ class MockNewsProvider(NewsProvider):
             enabled=True,
             status="healthy",
             latency_ms=1.0,
-            last_success=datetime.now(timezone.utc),
+            last_success=datetime.now(UTC),
         )
