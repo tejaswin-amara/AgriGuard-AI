@@ -1,6 +1,6 @@
 import math
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.services.external.base import WeatherProvider
 from app.services.external.errors import ProviderResponseError
@@ -90,7 +90,7 @@ class OpenMeteoWeatherProvider(WeatherProvider):
             provider_name=self.provider_name,
             capability=self.category,
             source_url="https://open-meteo.com/",
-            observed_at=datetime.now(timezone.utc),
+            observed_at=datetime.now(UTC),
             data_quality=DataQuality.WEATHER_MODEL,
             freshness=FreshnessState.FRESH,
             attribution="Weather data by Open-Meteo.com",
@@ -128,7 +128,7 @@ class OpenMeteoWeatherProvider(WeatherProvider):
                 enabled=True,
                 status="healthy",
                 latency_ms=round(latency, 1),
-                last_success=datetime.now(timezone.utc),
+                last_success=datetime.now(UTC),
             )
         except Exception as e:
             return ProviderStatusInfo(
@@ -139,5 +139,5 @@ class OpenMeteoWeatherProvider(WeatherProvider):
                 enabled=True,
                 status="unavailable",
                 error_message=str(e),
-                last_failure=datetime.now(timezone.utc),
+                last_failure=datetime.now(UTC),
             )

@@ -1,5 +1,5 @@
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.services.external.base import BiodiversityProvider
 from app.services.external.transport import transport
@@ -61,7 +61,7 @@ class GBIFBiodiversityProvider(BiodiversityProvider):
             provider_name=self.provider_name,
             capability=self.category,
             source_url="https://www.gbif.org/",
-            observed_at=datetime.now(timezone.utc),
+            observed_at=datetime.now(UTC),
             data_quality=DataQuality.OFFICIAL_OBSERVATION,
             freshness=FreshnessState.FRESH,
             attribution="Data from Global Biodiversity Information Facility (GBIF)",
@@ -88,7 +88,7 @@ class GBIFBiodiversityProvider(BiodiversityProvider):
                 enabled=True,
                 status="healthy",
                 latency_ms=round(latency, 1),
-                last_success=datetime.now(timezone.utc),
+                last_success=datetime.now(UTC),
             )
         except Exception as e:
             return ProviderStatusInfo(
@@ -99,5 +99,5 @@ class GBIFBiodiversityProvider(BiodiversityProvider):
                 enabled=True,
                 status="unavailable",
                 error_message=str(e),
-                last_failure=datetime.now(timezone.utc),
+                last_failure=datetime.now(UTC),
             )

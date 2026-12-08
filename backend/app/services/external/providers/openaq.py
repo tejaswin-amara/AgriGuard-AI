@@ -1,5 +1,5 @@
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.services.external.base import AirQualityProvider
 from app.services.external.transport import transport
@@ -48,7 +48,7 @@ class OpenAQAirQualityProvider(AirQualityProvider):
             provider_name=self.provider_name,
             capability=self.category,
             source_url="https://openaq.org/",
-            observed_at=datetime.now(timezone.utc),
+            observed_at=datetime.now(UTC),
             data_quality=DataQuality.SENSOR_MEASUREMENT,
             freshness=FreshnessState.FRESH,
             attribution="OpenAQ Community Environmental Measurements",
@@ -80,7 +80,7 @@ class OpenAQAirQualityProvider(AirQualityProvider):
                 enabled=True,
                 status="healthy",
                 latency_ms=round(latency, 1),
-                last_success=datetime.now(timezone.utc),
+                last_success=datetime.now(UTC),
             )
         except Exception as e:
             return ProviderStatusInfo(
@@ -91,5 +91,5 @@ class OpenAQAirQualityProvider(AirQualityProvider):
                 enabled=True,
                 status="unavailable",
                 error_message=str(e),
-                last_failure=datetime.now(timezone.utc),
+                last_failure=datetime.now(UTC),
             )

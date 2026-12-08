@@ -1,5 +1,5 @@
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.services.external.base import ElevationProvider
 from app.services.external.errors import ProviderResponseError
@@ -36,7 +36,7 @@ class OpenTopoDataElevationProvider(ElevationProvider):
             provider_name=self.provider_name,
             capability=self.category,
             source_url="https://www.opentopodata.org/",
-            observed_at=datetime.now(timezone.utc),
+            observed_at=datetime.now(UTC),
             data_quality=DataQuality.REMOTE_SENSING,
             freshness=FreshnessState.FRESH,
             attribution="Open Topo Data / ETOPO1 Global Relief Model",
@@ -62,7 +62,7 @@ class OpenTopoDataElevationProvider(ElevationProvider):
                 enabled=True,
                 status="healthy",
                 latency_ms=round(latency, 1),
-                last_success=datetime.now(timezone.utc),
+                last_success=datetime.now(UTC),
             )
         except Exception as e:
             return ProviderStatusInfo(
@@ -73,5 +73,5 @@ class OpenTopoDataElevationProvider(ElevationProvider):
                 enabled=True,
                 status="unavailable",
                 error_message=str(e),
-                last_failure=datetime.now(timezone.utc),
+                last_failure=datetime.now(UTC),
             )

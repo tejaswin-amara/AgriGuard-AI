@@ -1,5 +1,5 @@
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from app.services.external.base import ClimateProvider
 from app.services.external.errors import ProviderResponseError
@@ -20,7 +20,7 @@ class NASAPowerClimateProvider(ClimateProvider):
     base_url = "https://power.larc.nasa.gov/api/temporal/daily/point"
 
     async def get_climate(self, lat: float, lon: float) -> ClimateData:
-        end_dt = datetime.now(timezone.utc) - timedelta(days=2)
+        end_dt = datetime.now(UTC) - timedelta(days=2)
         start_dt = end_dt - timedelta(days=30)
 
         start_str = start_dt.strftime("%Y%m%d")
@@ -119,7 +119,7 @@ class NASAPowerClimateProvider(ClimateProvider):
     async def health_check(self) -> ProviderStatusInfo:
         start = time.perf_counter()
         try:
-            dt_str = (datetime.now(timezone.utc) - timedelta(days=5)).strftime("%Y%m%d")
+            dt_str = (datetime.now(UTC) - timedelta(days=5)).strftime("%Y%m%d")
             await transport.get_json(
                 self.provider_id,
                 self.base_url,
@@ -143,7 +143,7 @@ class NASAPowerClimateProvider(ClimateProvider):
                 enabled=True,
                 status="healthy",
                 latency_ms=round(latency, 1),
-                last_success=datetime.now(timezone.utc),
+                last_success=datetime.now(UTC),
             )
         except Exception as e:
             return ProviderStatusInfo(
@@ -154,5 +154,5 @@ class NASAPowerClimateProvider(ClimateProvider):
                 enabled=True,
                 status="unavailable",
                 error_message=str(e),
-                last_failure=datetime.now(timezone.utc),
+                last_failure=datetime.now(UTC),
             )

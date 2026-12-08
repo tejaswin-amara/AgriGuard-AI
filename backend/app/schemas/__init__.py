@@ -121,7 +121,7 @@ class SoilAdviseResponse(BaseModel):
     is_synthetic: bool
     limitation: str
     farm_id: int | None = None
-    risk_signals: RiskContextSchema | None = None
+    risk_context: RiskContextSchema | None = None
     weather_summary: str | None = None
     citations: list[Citation] = Field(default_factory=list)
     model_provenance: ModelProvenance
