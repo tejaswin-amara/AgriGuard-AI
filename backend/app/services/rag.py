@@ -1,7 +1,6 @@
-from rag.retrieval.retrieve import AdvisoryRetriever
-
 from app.schemas import Citation
 from app.services.llm import get_llm_provider
+from rag.retrieval.retrieve import AdvisoryRetriever
 
 
 class RAGService:

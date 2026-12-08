@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
 
@@ -121,7 +121,7 @@ class SoilAdviseResponse(BaseModel):
     is_synthetic: bool
     limitation: str
     farm_id: int | None = None
-    risk_context: RiskContextSchema | None = None
+    risk_signals: RiskContextSchema | None = None
     weather_summary: str | None = None
     citations: list[Citation] = Field(default_factory=list)
     model_provenance: ModelProvenance
@@ -141,7 +141,7 @@ class AdvisoryGenerateResponse(BaseModel):
     citations: list[Citation]
     limitation: str
     risk_signals: RiskContextSchema | None = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class AdvisoryDetailResponse(BaseModel):

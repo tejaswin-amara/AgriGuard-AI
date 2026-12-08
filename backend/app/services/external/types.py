@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 
 from pydantic import BaseModel, Field
@@ -30,7 +30,7 @@ class Provenance(BaseModel):
     capability: str
     source_url: str | None = None
     observed_at: datetime | None = None
-    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     data_quality: DataQuality = DataQuality.WEATHER_MODEL
     freshness: FreshnessState = FreshnessState.FRESH
     attribution: str | None = None
