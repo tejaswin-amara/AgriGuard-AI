@@ -34,7 +34,6 @@ Primary repository: `tejaswin-amara/AgriGuard-AI`
 
 ### ML / RAG
 
-- PyTorch / TorchVision MobileNetV2 structural disease model
 - deterministic disease demo inference
 - XGBoost synthetic soil classifier
 - ChromaDB
@@ -46,7 +45,6 @@ Primary repository: `tejaswin-amara/AgriGuard-AI`
 
 - Docker Compose
 - PostgreSQL 16
-- MinIO
 - GitHub Actions
 - Gitleaks
 - Trivy
@@ -62,11 +60,9 @@ Do not call the project production-ready.
 - The RAG corpus contains three demo documents.
 - Agricultural news is a curated static provider.
 - Provider fallbacks can return deterministic synthetic values.
-- MinIO is provisioned, but the current disease path does not persist the uploaded bytes through MinIO.
 - Authentication/authorization is absent.
 - The frontend uses relative `/api/v1` requests while the shipped frontend Nginx container has no backend reverse-proxy rule.
 - Alembic exists, but current application startup calls SQLModel metadata table creation.
-- The latest inspected CI run has a frontend Biome failure.
 
 ## Engineering rules
 

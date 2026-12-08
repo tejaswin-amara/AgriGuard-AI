@@ -1,10 +1,3 @@
-import os
-import sys
-
-sys.path.append(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
-)
-
 from models.disease.inference import DiseaseInference
 
 from app.schemas import ModelProvenance, RiskContextSchema
@@ -36,7 +29,7 @@ def analyze_disease_image(
     )
 
     provenance = ModelProvenance(
-        model_name="DiseaseInference-MobileNet",
+        model_name="DiseaseInference-Demo",
         model_version=version,
         inference_mode="demo" if is_demo else "production",
         training_data="PlantVillage Public Leaf Dataset",
