@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlmodel import Field, SQLModel
 
@@ -13,8 +13,8 @@ class Farm(SQLModel, table=True):
     timezone: str = "UTC"
     primary_crop: str = "General"
     plot_identifier: str | None = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class FarmLocation(SQLModel, table=True):
@@ -30,7 +30,7 @@ class FarmLocation(SQLModel, table=True):
     longitude: float
     elevation_m: float | None = None
     raw_json: str | None = None
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class ExternalObservation(SQLModel, table=True):
@@ -45,7 +45,7 @@ class ExternalObservation(SQLModel, table=True):
     data_quality: str
     freshness: str
     observed_at: datetime | None = None
-    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     raw_json: str | None = None
 
 
@@ -64,7 +64,7 @@ class WeatherSnapshot(SQLModel, table=True):
     forecast_json: str | None = None
     provider: str
     freshness: str
-    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class ClimateSnapshot(SQLModel, table=True):
@@ -82,7 +82,7 @@ class ClimateSnapshot(SQLModel, table=True):
     anomalies_json: str | None = None
     provider: str
     freshness: str
-    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class EnvironmentSnapshot(SQLModel, table=True):
@@ -94,7 +94,7 @@ class EnvironmentSnapshot(SQLModel, table=True):
     biodiversity_count: int = 0
     provider: str
     freshness: str
-    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    retrieved_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class DiseaseAnalysis(SQLModel, table=True):
@@ -106,7 +106,7 @@ class DiseaseAnalysis(SQLModel, table=True):
     confidence: float | None = Field(default=None, sa_column_kwargs={"nullable": True})
     model_version: str
     is_demo: bool = True
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class SoilReading(SQLModel, table=True):
@@ -122,7 +122,7 @@ class SoilReading(SQLModel, table=True):
     confidence: float | None = Field(default=None, sa_column_kwargs={"nullable": True})
     model_version: str
     is_synthetic: bool = True
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class AdvisoryRecord(SQLModel, table=True):
@@ -136,4 +136,4 @@ class AdvisoryRecord(SQLModel, table=True):
     citations_json: str  # JSON string
     risk_signals_json: str | None = None  # JSON string
     limitations: str
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

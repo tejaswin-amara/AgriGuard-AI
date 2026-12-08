@@ -4,11 +4,10 @@ os.environ["DATABASE_URL"] = "sqlite:///./test_agriguard.db"
 
 import io
 
-from fastapi.testclient import TestClient
-from PIL import Image
-
 from app.db.session import create_db_and_tables
 from app.main import app
+from fastapi.testclient import TestClient
+from PIL import Image
 
 # Generate a small valid 1x1 black JPEG for testing
 img = Image.new("RGB", (1, 1), color="black")

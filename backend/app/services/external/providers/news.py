@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.services.external.base import NewsProvider
 from app.services.external.types import (
@@ -24,7 +24,7 @@ class AgricultureNewsProvider(NewsProvider):
                 summary="ICAR issues seasonal directives for smallholder farmers on soil moisture retention and pest monitoring during early crop stages.",
                 source="Indian Council of Agricultural Research (ICAR)",
                 url="https://icar.org.in/",
-                published_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                published_at=datetime.now(UTC).strftime("%Y-%m-%d"),
                 category="policy",
             ),
             NewsArticle(
@@ -32,7 +32,7 @@ class AgricultureNewsProvider(NewsProvider):
                 summary="Agro-meteorological departments warn of elevated leaf blight fungal pressure following recent precipitation.",
                 source="AgroMet Crop Protection Advisory",
                 url="https://mausam.imd.gov.in/",
-                published_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                published_at=datetime.now(UTC).strftime("%Y-%m-%d"),
                 category="outbreak",
             ),
             NewsArticle(
@@ -40,7 +40,7 @@ class AgricultureNewsProvider(NewsProvider):
                 summary="Agronomists highlight organic matter additions and balanced NPK fertilizer application to prevent pH degradation.",
                 source="National Soil Survey Bulletin",
                 url="https://nbsslup.icar.gov.in/",
-                published_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                published_at=datetime.now(UTC).strftime("%Y-%m-%d"),
                 category="technology",
             ),
         ]
@@ -50,7 +50,7 @@ class AgricultureNewsProvider(NewsProvider):
             provider_name=self.provider_name,
             capability=self.category,
             source_url="https://icar.org.in/",
-            observed_at=datetime.now(timezone.utc),
+            observed_at=datetime.now(UTC),
             data_quality=DataQuality.NEWS_SOURCE,
             freshness=FreshnessState.FRESH,
             attribution="Curated Agricultural News & Advisory Bulletins",
@@ -67,5 +67,5 @@ class AgricultureNewsProvider(NewsProvider):
             enabled=True,
             status="healthy",
             latency_ms=10.0,
-            last_success=datetime.now(timezone.utc),
+            last_success=datetime.now(UTC),
         )

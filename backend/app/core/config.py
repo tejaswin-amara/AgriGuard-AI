@@ -27,12 +27,6 @@ class Settings(BaseSettings):
     # Database — see docker-compose.yml for the local Postgres service.
     database_url: str = "postgresql://agriguard:agriguard@localhost:5432/agriguard"
 
-    # Object storage (MinIO) — for submitted leaf images.
-    minio_endpoint: str = "localhost:9000"
-    minio_access_key: str = "minioadmin"
-    minio_secret_key: str = "minioadmin"
-    minio_bucket: str = "agriguard-uploads"
-
     # LLM provider for the RAG advisory layer — IBM watsonx.ai / Granite.
     watsonx_api_key: str = ""
     watsonx_project_id: str = ""

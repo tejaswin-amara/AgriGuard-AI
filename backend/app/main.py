@@ -1,9 +1,15 @@
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import (
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from app.api.routes import (  # noqa: E402
     advisory,
     biodiversity,
     disease,
@@ -16,8 +22,8 @@ from app.api.routes import (
     soil,
     weather,
 )
-from app.core.config import settings
-from app.db.session import create_db_and_tables
+from app.core.config import settings  # noqa: E402
+from app.db.session import create_db_and_tables  # noqa: E402
 
 
 @asynccontextmanager
