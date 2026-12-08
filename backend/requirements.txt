@@ -18,6 +18,6 @@ minio>=7.2.0
 python-dotenv>=1.0.0
 ruff>=0.17.5
 opentelemetry-api>=1.45.2
-opentelemetry-sdk>=1.45.2
+opentelemetry-sdk>=1.45.3
 opentelemetry-exporter-otlp-proto-grpc>=1.45.2
 prometheus-client>=0.17.0
