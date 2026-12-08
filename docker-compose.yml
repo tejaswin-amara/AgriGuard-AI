@@ -19,10 +19,12 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    env_file:
-      - .env.example
     environment:
       DATABASE_URL: postgresql://agriguard:agriguard_local_dev@db:5432/agriguard
+      WATSONX_API_KEY: ${WATSONX_API_KEY:-}
+      WATSONX_PROJECT_ID: ${WATSONX_PROJECT_ID:-}
+      WATSONX_URL: ${WATSONX_URL:-https://us-south.ml.cloud.ibm.com}
+      GRANITE_MODEL_ID: ${GRANITE_MODEL_ID:-}
     ports:
       - "8000:8000"
     depends_on:
