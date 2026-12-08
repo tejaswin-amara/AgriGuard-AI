@@ -31,5 +31,5 @@ class DiseaseInference:
                 "is_demo": self.is_demo,
                 "limitation": "Demo output. Not a real agricultural diagnosis.",
             }
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             raise ValueError(f"Invalid image: {e!s}")

@@ -23,7 +23,7 @@ The project is organized as a single repository with a Python backend, React fro
 | Capability | What is implemented |
 |---|---|
 | **Farm context** | Creates farms from a location query and aggregates geocoded location, weather, climate, environment, biodiversity, news, provider health, freshness, and risk context. |
-| **Crop disease demo** | Accepts JPEG, PNG, or WebP images up to 10 MB and returns deterministic demo output from the current MobileNetV2-based prototype contract. |
+| **Crop disease demo** | Accepts JPEG, PNG, or WebP images up to 10 MB and returns deterministic demo output from the current prototype contract. |
 | **Soil health demo** | Accepts nitrogen, phosphorus, potassium, pH, and moisture values and classifies them with an XGBoost model trained from synthetic heuristic data when the generated model artifact exists. |
 | **Grounded advisory** | Retrieves passages from the local ChromaDB corpus and sends the retrieved context to either the local demo provider or IBM watsonx.ai / Granite when configured. |
 | **Environmental intelligence** | Pulls weather, historical agroclimate, air quality, elevation, biodiversity, and geocoding data through provider adapters. |
@@ -45,7 +45,7 @@ flowchart TD
     API --> PROVIDERS["External Provider Layer"]
     API --> DB["PostgreSQL"]
 
-    ML --> DISEASE["MobileNetV2 Demo Inference"]
+    ML --> DISEASE["Deterministic Disease Demo"]
     ML --> SOIL["XGBoost Synthetic Soil Model"]
 
     RAG --> CHROMA["ChromaDB"]
@@ -59,8 +59,6 @@ flowchart TD
     PROVIDERS --> TOPO["Open Topo Data"]
     PROVIDERS --> GBIF["GBIF"]
     PROVIDERS --> NEWS["Curated Agricultural News Provider"]
-
-    API -. optional image-storage integration .-> MINIO["MinIO"]
 ```
 
 ### Request flow
@@ -107,7 +105,7 @@ AgriGuard-AI/
 │   ├── Dockerfile
 │   └── package.json
 ├── models/
-│   ├── disease/               # MobileNetV2 demo architecture/inference
+│   ├── disease/               # deterministic disease demo inference
 │   └── soil/                  # synthetic-data XGBoost pipeline
 ├── rag/
 │   ├── corpus/                # demo advisory documents
@@ -144,7 +142,7 @@ The provider layer is adapter-based so each source can expose a common contract,
 The in-process provider cache currently uses these TTLs:
 
 | Data | TTL |
-|---|---:|
+|---|---|
 | Weather | 30 min |
 | Climate | 24 h |
 | Geocoding | 7 days |
@@ -163,7 +161,7 @@ Cached values can be served as stale data within the configured stale window, an
 
 The current implementation is deliberately a **demo**:
 
-- Architecture: PyTorch MobileNetV2 with three class slots.
+- Mode: Deterministic demo inference (no neural network weights loaded).
 - No trained weights are loaded by the active inference implementation.
 - Image validity is checked with Pillow.
 - The current inference path returns a deterministic `Leaf Blight` result with a fixed demo confidence value.
@@ -253,8 +251,6 @@ Services exposed by Compose:
 | Frontend | http://localhost | React static build served by Nginx |
 | FastAPI Swagger | http://localhost:8000/docs | Interactive API documentation |
 | FastAPI OpenAPI | http://localhost:8000/api/v1/openapi.json | OpenAPI schema |
-| MinIO API | http://localhost:9000 | Object-storage API |
-| MinIO Console | http://localhost:9001 | Object-storage console |
 | PostgreSQL | localhost:5432 | Application database |
 
 ### Seed the demo RAG corpus
@@ -411,10 +407,9 @@ The following points are part of the **current repository implementation** and a
 4. **The RAG corpus is a demo corpus.** It contains three local Markdown documents and is not a verified national agricultural advisory database.
 5. **Agricultural news is currently a curated static provider.** It is not a live news aggregation service.
 6. **Some provider failures have deterministic fallback behavior.** Weather/climate farm-context paths can fall back to mock values, OpenAQ has deterministic fallback measurements, and farm creation currently falls back to fixed Nizamabad coordinates when geocoding fails. These values are for prototype resilience/testing and must not be interpreted as observations.
-7. **MinIO is provisioned but not fully wired into the current disease upload flow.** The API records an image path, while the submitted bytes are handled in-memory by the request path.
-8. **Alembic files exist, but application startup currently creates SQLModel tables directly.** Migrations are not the only database-initialization mechanism in the active code.
-9. **The frontend uses a relative `/api/v1` API base URL.** The repository does not currently include a Vite API proxy or an Nginx reverse-proxy configuration for forwarding those requests to port 8000, so the Dockerized frontend/backend split may require additional routing configuration for full end-to-end browser use.
-10. **There is no authentication layer in the current API.**
+7. **Alembic files exist, but application startup currently creates SQLModel tables directly.** Migrations are not the only database-initialization mechanism in the active code.
+8. **The frontend uses a relative `/api/v1` API base URL.** The repository does not currently include a Vite API proxy or an Nginx reverse-proxy configuration for forwarding those requests to port 8000, so the Dockerized frontend/backend split may require additional routing configuration for full end-to-end browser use.
+9. **There is no authentication layer in the current API.**
 
 These limitations are important when evaluating the repository as a prototype versus a production system.
 
@@ -445,13 +440,13 @@ React 19 · TypeScript 6 · Vite 8 · React Router 7 · Axios · Tailwind CSS ·
 Python 3.12 · FastAPI · Uvicorn · SQLModel · PostgreSQL · Pydantic Settings · Alembic
 
 **Machine learning**
-PyTorch · TorchVision · XGBoost · scikit-learn · NumPy
+XGBoost · NumPy · Pillow
 
 **RAG / AI**
 ChromaDB · Sentence Transformers · IBM watsonx.ai / Granite · local deterministic demo provider
 
 **Infrastructure / security**
-Docker Compose · PostgreSQL · MinIO · GitHub Actions · Ruff · Biome · Gitleaks · Trivy · OpenTelemetry packages · Prometheus client
+Docker Compose · PostgreSQL · GitHub Actions · Ruff · Biome · Gitleaks · Trivy
 
 ---
 
