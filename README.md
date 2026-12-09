@@ -178,7 +178,7 @@ The current implementation is also a **prototype/synthetic model**:
 - Features: nitrogen, phosphorus, potassium, pH, and moisture.
 - The training script generates 1,000 synthetic samples using heuristic class rules.
 - Classes: `Optimal`, `High Risk (pH imbalance)`, and `Suboptimal (Stress)`.
-- The trained artifact is not committed to Git; running the training script creates `models/soil/soil_model_synthetic.pkl`.
+- The trained artifact is not committed to Git; running the training script creates `models/soil/soil_model_synthetic.json`.
 - When that artifact is missing, the inference layer currently uses a deterministic demo fallback.
 
 See [models/soil/README.md](models/soil/README.md).
@@ -280,7 +280,7 @@ python models/soil/train.py
 This creates the local model artifact:
 
 ```text
-models/soil/soil_model_synthetic.pkl
+models/soil/soil_model_synthetic.json
 ```
 
 The artifact is intentionally kept out of Git.
@@ -403,13 +403,13 @@ The following points are part of the **current repository implementation** and a
 
 1. **Disease inference is a demo.** No trained disease weights are loaded by the active inference path.
 2. **The soil model is synthetic.** Its training labels come from heuristic rules, not field measurements.
-3. **The soil model artifact is generated locally.** A fresh clone does not contain `soil_model_synthetic.pkl`.
+3. **The soil model artifact is generated locally.** A fresh clone does not contain `soil_model_synthetic.json`.
 4. **The RAG corpus is a demo corpus.** It contains three local Markdown documents and is not a verified national agricultural advisory database.
 5. **Agricultural news is currently a curated static provider.** It is not a live news aggregation service.
 6. **Some provider failures have deterministic fallback behavior.** Weather/climate farm-context paths can fall back to mock values, OpenAQ has deterministic fallback measurements, and farm creation currently falls back to fixed Nizamabad coordinates when geocoding fails. These values are for prototype resilience/testing and must not be interpreted as observations.
 7. **Alembic files exist, but application startup currently creates SQLModel tables directly.** Migrations are not the only database-initialization mechanism in the active code.
-8. **The frontend uses a relative `/api/v1` API base URL.** The repository does not currently include a Vite API proxy or an Nginx reverse-proxy configuration for forwarding those requests to port 8000, so the Dockerized frontend/backend split may require additional routing configuration for full end-to-end browser use.
-9. **There is no authentication layer in the current API.**
+8. **There is no authentication layer in the current API.**
+9. **Local-first execution (no external cloud bindings provisioned).** All services run locally via Docker Compose or Uvicorn/Vite; no Supabase, Cloudflare Workers/D1/KV/R2, or Hugging Face model bindings are currently provisioned for AgriGuard-AI.
 
 These limitations are important when evaluating the repository as a prototype versus a production system.
 

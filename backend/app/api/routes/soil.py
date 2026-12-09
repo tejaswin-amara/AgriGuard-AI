@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
 
 from app.api.deps import get_session
@@ -22,11 +22,16 @@ async def advise_soil(
     # 1. Fetch farm context if farm_id provided
     risk_ctx = None
     weather_summary = None
-    if readings.farm_id:
+    if readings.farm_id is not None:
         farm = session.get(Farm, readings.farm_id)
-        if farm:
-            fctx = await farm_context_service.get_farm_context(session, farm)
-            risk_ctx = fctx.risk_context
+        if not farm:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Farm {readings.farm_id} not found",
+            )
+        fctx = await farm_context_service.get_farm_context(session, farm)
+        risk_ctx = fctx.risk_context
+        if fctx.weather:
             weather_summary = f"Temp: {fctx.weather.temperature_c}°C, Humidity: {fctx.weather.humidity_pct}%, Soil Moisture: {fctx.weather.soil_moisture_m3m3}"
 
     # 2. Perform ML soil analysis

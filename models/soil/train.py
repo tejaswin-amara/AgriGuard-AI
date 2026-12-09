@@ -1,5 +1,4 @@
 import os
-import pickle
 
 import numpy as np
 import xgboost as xgb
@@ -50,11 +49,10 @@ def train_model():
     )
     model.fit(X, y)
 
-    # Save the model
+    # Save the model in XGBoost native JSON format
     os.makedirs(os.path.dirname(__file__), exist_ok=True)
-    model_path = os.path.join(os.path.dirname(__file__), "soil_model_synthetic.pkl")
-    with open(model_path, "wb") as f:
-        pickle.dump(model, f)
+    model_path = os.path.join(os.path.dirname(__file__), "soil_model_synthetic.json")
+    model.save_model(model_path)
 
     print(f"Demo model saved to {model_path}")
 

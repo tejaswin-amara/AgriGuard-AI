@@ -1,5 +1,4 @@
 import pytest
-
 from app.services.external.cache import FreshnessState, ProviderCache
 from app.services.external.providers.mock_providers import (
     MockGeocodingProvider,
