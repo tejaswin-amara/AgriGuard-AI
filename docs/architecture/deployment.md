@@ -1,44 +1,56 @@
 # Deployment Architecture
 
-## Current supported deployment
+## Supported deployment target
 
-The repository is primarily a local/prototype deployment.
+The repository currently provides a local/prototype deployment through Docker Compose. It does not include a production hosting configuration.
 
-### Docker Compose
+## Docker Compose
 
 ```text
-Nginx/React :80
-        |
-        | /api/v1 is expected by the frontend client
-        v
+Browser
+   |
+   v
+Nginx / React :80
+   |
+   | /api/v1/
+   v
 FastAPI :8000
-   |        |
-   v        v
-Postgres  MinIO
+   |          |
+   v          v
+PostgreSQL   ChromaDB local index
+:5432        (generated under rag/vector_db/)
 ```
 
-ChromaDB is persisted within the application filesystem rather than as a separate service.
-
-## Local prerequisites
-
-- Docker Engine
-- Docker Compose
+The Compose file starts three services: `frontend`, `backend`, and `db`. ChromaDB is a local backend filesystem artifact, not a separate container. There is no Redis or MinIO service.
 
 ## Startup
 
+From the repository root:
+
 ```bash
 cp .env.example .env
-docker compose up --build -d
+docker compose up --build
 ```
 
-## Current deployment caveats
+The application is available at `http://localhost`, the API at `http://localhost:8000`, and Swagger UI at `http://localhost:8000/docs`.
 
-1. The frontend container does not currently include a backend reverse-proxy configuration.
-2. The backend is configured with development-oriented default credentials in Compose; these are not suitable for production.
-3. Authentication and authorization are not implemented.
-4. Production hosting, TLS termination, secrets management integration, backups, autoscaling, and multi-instance cache coordination are not implemented.
-5. MinIO is provisioned, but the current disease upload service does not persist the uploaded bytes into MinIO.
+To create the local advisory retrieval index after the backend starts:
 
-## Production direction
+```bash
+docker compose exec backend python /app/rag/ingestion/ingest.py
+```
 
-A production deployment would need an authenticated API boundary, secret management, TLS, managed or hardened Postgres/object storage, background jobs for heavy inference where appropriate, centralized observability, rate limiting, migration orchestration, and a properly configured frontend/API routing layer.
+The index can be rebuilt from the Markdown files in `rag/corpus/`. The Compose file does not mount a dedicated persistent volume for the generated vector directory.
+
+## Deployment boundaries
+
+1. Compose credentials are development defaults and must be replaced before any shared environment.
+2. Authentication and authorization are not implemented.
+3. The disease route validates uploads and records an image key, but does not persist uploaded bytes to object storage.
+4. The local advisory index is generated state and may need re-ingestion after container recreation.
+5. Weather and climate provider failures can trigger deterministic mock fallbacks; freshness metadata must remain visible.
+6. The application does not configure production TLS, managed secrets, backups, rate limiting, autoscaling, or centralized observability.
+
+## Production requirements
+
+A production deployment would require an authenticated API boundary, hardened database credentials, secret management, TLS termination, backups and recovery testing, durable upload storage, a defined vector-index lifecycle, rate limiting, observability, migration orchestration, and deployment-specific health/rollback procedures.
