@@ -87,9 +87,13 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
     await page.getByRole("button", { name: "Save Farm Plot" }).click();
 
     await expect(
-      page.getByText(`Farm '${createdFarm.name}' created successfully!`),
+      page.getByText(`Farm '${createdFarm.name}' created successfully!`, {
+        exact: true,
+      }),
     ).toBeVisible();
-    await expect(page.getByText("Registered Farms (1)")).toBeVisible();
+    await expect(
+      page.getByText("Registered Farms (1)", { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: createdFarm.name }),
     ).toBeVisible();
@@ -149,11 +153,15 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
       .getByRole("button", { name: "Run Soil Health Analysis" })
       .click();
 
-    await expect(page.getByText("Balanced / Healthy")).toBeVisible();
-    await expect(page.getByText("SYNTHETIC DEMO MODEL")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Balanced / Healthy" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("SYNTHETIC DEMO MODEL", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText(/Trained on synthetic NPK data/)).toBeVisible();
     await expect(
-      page.getByText("ICAR Soil Nutrient Management Guide"),
+      page.getByText("ICAR Soil Nutrient Management Guide", { exact: true }),
     ).toBeVisible();
   });
 
@@ -229,9 +237,11 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
 
     shouldFail = false;
     await page.getByRole("button", { name: "Analyze Crop Disease" }).click();
-    await expect(page.getByText("Tomato Early Blight")).toBeVisible();
     await expect(
-      page.getByText("Tomato Early Blight Field Guide"),
+      page.getByRole("heading", { name: "Tomato Early Blight" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Tomato Early Blight Field Guide", { exact: true }),
     ).toBeVisible();
   });
 
