@@ -251,7 +251,7 @@ This repository is a development prototype. The following constraints matter:
 - **No trained disease inference:** uploaded images are validated, but the active inference path does not load trained weights and returns deterministic demo output.
 - **Small advisory corpus:** the retrieval layer currently indexes eight Markdown demo documents.
 - **Variable provider freshness:** upstream services can time out or fail; selected providers use mock fallbacks. Check provider and freshness metadata.
-- **No authentication or authorization:** the current API is not suitable for untrusted public exposure.
+- **Opt-in API key only (no user RBAC):** set `API_KEY` (sent via `X-API-Key`) to protect `/api/v1/*` routes; it defaults to empty for local development and does not provide multi-user accounts or role-based authorization.
 - **No durable image object storage:** the disease route records an image key, but does not persist uploaded image bytes to object storage.
 - **Prototype deployment only:** production TLS, secret rotation, backups, rate limiting and centralized observability are not configured.
 
