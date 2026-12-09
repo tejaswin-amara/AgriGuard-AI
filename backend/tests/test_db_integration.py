@@ -1,4 +1,10 @@
+from pathlib import Path
+
 import pytest
+from alembic import command
+from alembic.config import Config
+from app.core.config import settings
+from app.db.session import normalize_database_url
 from app.models import (
     AdvisoryRecord,
     ClimateSnapshot,
@@ -8,7 +14,8 @@ from app.models import (
     SoilReading,
     WeatherSnapshot,
 )
-from sqlmodel import Session, create_engine, select
+from sqlalchemy import inspect
+from sqlmodel import Session, SQLModel, create_engine, select
 
 
 @pytest.fixture
@@ -17,6 +24,44 @@ def db_engine():
     engine = create_engine("sqlite:///:memory:", echo=False)
     Farm.metadata.create_all(engine)
     return engine
+
+
+def test_normalize_database_url():
+    assert (
+        normalize_database_url("postgres://user:pass@host:5432/agriguard")
+        == "postgresql+psycopg://user:pass@host:5432/agriguard"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host:5432/agriguard")
+        == "postgresql+psycopg://user:pass@host:5432/agriguard"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://user:pass@host:5432/agriguard")
+        == "postgresql+psycopg://user:pass@host:5432/agriguard"
+    )
+    assert normalize_database_url("sqlite:///./agriguard.db") == "sqlite:///./agriguard.db"
+
+
+def test_alembic_upgrade_head_matches_sqlmodel_metadata(tmp_path, monkeypatch):
+    db_path = tmp_path / "alembic_parity.db"
+    db_url = f"sqlite:///{db_path}"
+    monkeypatch.setattr(settings, "database_url", db_url)
+
+    backend_dir = Path(__file__).resolve().parent.parent
+    alembic_cfg = Config(str(backend_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+    command.upgrade(alembic_cfg, "head")
+
+    engine = create_engine(db_url, echo=False)
+    inspector = inspect(engine)
+    migrated_tables = set(inspector.get_table_names()) - {"alembic_version"}
+    model_tables = set(SQLModel.metadata.tables.keys())
+
+    assert migrated_tables == model_tables
+    for table_name in model_tables:
+        migrated_cols = {c["name"] for c in inspector.get_columns(table_name)}
+        model_cols = set(SQLModel.metadata.tables[table_name].columns.keys())
+        assert migrated_cols == model_cols, f"Column drift in {table_name}"
 
 
 def test_postgresql_sqlmodel_schema_and_crud(db_engine):

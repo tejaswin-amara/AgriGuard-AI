@@ -14,11 +14,11 @@ from app.schemas import (
 from app.services.farm_context import farm_context_service
 from app.services.rag import rag_service
 
-router = APIRouter(prefix="/advisory", tags=["Advisory"])
+router = APIRouter(tags=["Advisory"])
 
 
 @router.post(
-    "/generate",
+    "/advisory/generate",
     response_model=AdvisoryGenerateResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Generate Grounded Agricultural Advisory",
@@ -95,7 +95,9 @@ async def generate_advisory(
 
 
 @router.get(
-    "s", response_model=list[AdvisoryDetailResponse], summary="List Advisory History"
+    "/advisories",
+    response_model=list[AdvisoryDetailResponse],
+    summary="List Advisory History",
 )
 def list_advisories(
     farm_id: int | None = Query(None),
@@ -131,7 +133,7 @@ def list_advisories(
 
 
 @router.get(
-    "s/{advisory_id}",
+    "/advisories/{advisory_id}",
     response_model=AdvisoryDetailResponse,
     summary="Get Advisory details by ID",
 )

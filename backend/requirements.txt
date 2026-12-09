@@ -5,6 +5,7 @@ pydantic-settings>=2.4,<3.0
 psycopg[binary]>=3.2,<4.0
 python-multipart>=0.0.9,<1.0
 ibm-watsonx-ai>=1.7,<2.0
+alembic>=1.13.0
 pytest>=9.2.0,<10.0
 httpx>=0.28.1,<1.0
 pillow>=10.0.0
