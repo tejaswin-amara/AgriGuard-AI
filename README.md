@@ -220,7 +220,7 @@ cd ../frontend
 npm ci
 npx biome ci .
 npm run build
-npx playwright install --with-deps chromium
+npx playwright install chromium
 npx playwright test
 ```
 
@@ -243,7 +243,7 @@ The frontend package does not define an `npm test` script; Playwright is run dir
 
 ## README engineering references
 
-The README structure, visual language, and Markdown conventions were informed by these resources:
+These are the authoring skills and repositories applied to this README or retained as the project's reference set for future documentation work:
 
 **Authoring skills**
 - [README Optimization](https://github.com/samber/developer-relations-skills/tree/main/readme-optimization)
