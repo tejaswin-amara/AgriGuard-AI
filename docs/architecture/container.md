@@ -1,22 +1,27 @@
 # Container Architecture
 
-## Current local topology
+## Current Docker Compose topology
 
-Docker Compose defines four containers:
+The repository defines three services:
 
-| Container | Base/runtime | Exposed port | Responsibility |
-|---|---|---:|---|
-| `frontend` | Node 22 build + Nginx Alpine runtime | 80 | Serves the compiled React application |
-| `backend` | Python 3.12 slim | 8000 | FastAPI application and ML/RAG services |
+| Service | Image/runtime | Exposed port | Responsibility |
+| --- | --- | ---: | --- |
 | `db` | PostgreSQL 16 Alpine | 5432 | Relational application data |
-| `minio` | MinIO | 9000 / 9001 | Object-storage service provisioned for local development |
+| `backend` | Python 3.12 slim | 8000 | FastAPI, model inference, provider adapters, and RAG |
+| `frontend` | Node 22 build stage + Nginx Alpine runtime | 80 | Static React application and API reverse proxy |
 
-## Internal application components
+There is no Redis or MinIO container in the current Compose file. Provider caching is in-process, and the ChromaDB vector index is stored locally under `rag/vector_db/`.
 
-The backend process contains the provider adapters, cache/registry, risk engine, disease and soil services, RAG retrieval, and LLM provider abstraction.
+## Request routing
 
-ChromaDB uses local persistent storage under the `rag/` tree rather than a separate Compose service.
+The browser requests the frontend from port 80. The Nginx configuration forwards `/api/v1/` to `http://backend:8000`; other paths are served by the React single-page application.
 
-## Important boundary
+During local frontend development, Vite provides the equivalent `/api/v1` proxy to `http://localhost:8000`.
 
-The shipped frontend image uses a default Nginx configuration. The React API client calls relative `/api/v1` paths, but the repository does not currently ship an Nginx reverse-proxy rule that forwards those paths to the backend container. Therefore, the Docker topology is not evidence of a fully wired browser-to-API deployment by itself.
+## Data and generated state
+
+PostgreSQL persists farm profiles and analysis/advisory records through the SQLModel engine. ChromaDB uses a local persistent directory created by the RAG ingestion script. The Compose file does not mount a dedicated volume for that directory, so rebuild/recreation of the backend container may require rebuilding the index.
+
+## Development boundary
+
+Compose is a local development topology, not a production deployment. It uses development credentials and does not configure authentication, TLS, production secret management, backups, rate limiting, or centralized observability.
