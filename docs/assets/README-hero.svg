@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560" role="img" aria-labelledby="title desc">
+  <title id="title">AgriGuard AI — field intelligence</title>
+  <desc id="desc">A dark green agricultural landscape with contoured fields, a growing seedling, and subtle animated data signals.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071d17"/>
+      <stop offset=".55" stop-color="#103a2b"/>
+      <stop offset="1" stop-color="#0b251d"/>
+    </linearGradient>
+    <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2e8a55" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#0c5138" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c6f36a"/>
+      <stop offset="1" stop-color="#63c989"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a4a38" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#0a241d" stop-opacity=".85"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#a6ed6d" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#a6ed6d" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#b8e6c5" stroke-opacity=".055"/>
+    </pattern>
+    <filter id="blur"><feGaussianBlur stdDeviation="24"/></filter>
+    <clipPath id="clip"><rect x="0" y="0" width="1440" height="560" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1440" height="560" rx="28" fill="url(#bg)"/>
+    <rect width="1440" height="560" fill="url(#grid)"/>
+    <circle cx="1160" cy="150" r="230" fill="url(#glow)" filter="url(#blur)"/>
+    <circle cx="1190" cy="115" r="50" fill="#c8f48a" opacity=".08">
+      <animate attributeName="r" values="46;60;46" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values=".04;.13;.04" dur="7s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1190" cy="115" r="24" fill="#d8f9a2" opacity=".82"/>
+    <path d="M820 330C965 205 1102 220 1235 300S1385 392 1490 310V600H760Z" fill="#0c3125"/>
+    <path d="M770 392C940 256 1090 263 1230 343S1390 420 1490 353V600H700Z" fill="url(#field)"/>
+    <g fill="none" stroke="#8bd69a" stroke-opacity=".34" stroke-width="2">
+      <path d="M770 430C940 294 1090 300 1230 380S1390 457 1490 390"/>
+      <path d="M740 465C930 325 1090 333 1230 413S1390 490 1490 423"/>
+      <path d="M705 500C920 360 1080 370 1220 447S1390 524 1490 457"/>
+      <path d="M680 535C910 395 1070 405 1215 482S1390 559 1490 492"/>
+    </g>
+    <path d="M835 442C980 340 1098 345 1220 410S1393 481 1480 430" fill="none" stroke="#b9ed70" stroke-width="3" stroke-dasharray="5 12" stroke-linecap="round" opacity=".8">
+      <animate attributeName="stroke-dashoffset" from="0" to="-170" dur="12s" repeatCount="indefinite"/>
+    </path>
+    <g transform="translate(1090 260)">
+      <path d="M0 115C4 71 7 32 0 0" stroke="#c4ef93" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M1 70C-45 67-61 38-48 14C-20 14-1 35 1 70Z" fill="url(#lime)" opacity=".92"/>
+      <path d="M2 50C31 40 54 12 43-13C17-8 2 15 2 50Z" fill="#67c98a"/>
+      <path d="M-2 115C-29 125-41 141-52 156M-2 115C19 126 31 139 40 154" stroke="#8acb75" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="0" cy="0" r="4" fill="#e4ffc1"/>
+      <animateTransform attributeName="transform" type="translate" values="1090 260;1090 253;1090 260" dur="6s" repeatCount="indefinite"/>
+    </g>
+    <g font-family="Inter,Segoe UI,Arial,sans-serif">
+      <text x="82" y="105" fill="#c8f48a" font-size="18" font-weight="700" letter-spacing="4">FIELD INTELLIGENCE / 01</text>
+      <text x="78" y="202" fill="#f3f7ed" font-size="68" font-weight="750" letter-spacing="-2">Understand</text>
+      <text x="78" y="278" fill="#f3f7ed" font-size="68" font-weight="750" letter-spacing="-2">the field.</text>
+      <text x="82" y="332" fill="#c3d7c9" font-size="23">Context-aware agricultural decision support.</text>
+      <text x="82" y="368" fill="#91b3a0" font-size="17">A local-first prototype connecting farm data, environmental context,</text>
+      <text x="82" y="394" fill="#91b3a0" font-size="17">demonstration models and evidence-grounded advisory workflows.</text>
+      <g transform="translate(82 438)">
+        <rect width="165" height="42" rx="21" fill="#c8f48a"/>
+        <text x="82.5" y="27" fill="#0a2a1d" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="1">EXPLORE THE BUILD</text>
+      </g>
+      <g transform="translate(820 54)">
+        <rect width="165" height="54" rx="14" fill="url(#glass)" stroke="#a5d8af" stroke-opacity=".24"/>
+        <circle cx="24" cy="27" r="5" fill="#c7ef7b"><animate attributeName="opacity" values=".5;1;.5" dur="2.5s" repeatCount="indefinite"/></circle>
+        <text x="42" y="23" fill="#e7f3e8" font-size="12" font-weight="700" letter-spacing="1">SOIL SIGNALS</text>
+        <text x="42" y="39" fill="#9bbda6" font-size="10">Synthetic-data demo</text>
+      </g>
+      <g transform="translate(1000 54)">
+        <rect width="165" height="54" rx="14" fill="url(#glass)" stroke="#a5d8af" stroke-opacity=".24"/>
+        <circle cx="24" cy="27" r="5" fill="#82dfc1"/>
+        <text x="42" y="23" fill="#e7f3e8" font-size="12" font-weight="700" letter-spacing="1">LIVE CONTEXT</text>
+        <text x="42" y="39" fill="#9bbda6" font-size="10">External providers</text>
+      </g>
+      <g transform="translate(1180 54)">
+        <rect width="175" height="54" rx="14" fill="url(#glass)" stroke="#a5d8af" stroke-opacity=".24"/>
+        <circle cx="24" cy="27" r="5" fill="#e3c77f"/>
+        <text x="42" y="23" fill="#e7f3e8" font-size="12" font-weight="700" letter-spacing="1">ADVISORY RAG</text>
+        <text x="42" y="39" fill="#9bbda6" font-size="10">Small demo corpus</text>
+      </g>
+      <text x="1310" y="512" text-anchor="end" fill="#a9c7b0" font-size="11" letter-spacing="2">AGRICULTURE × DATA × SOFTWARE</text>
+    </g>
+    <path d="M840 150C920 150 925 150 985 150S1090 150 1165 150" fill="none" stroke="#9edb9b" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 9">
+      <animate attributeName="stroke-dashoffset" from="0" to="-48" dur="5s" repeatCount="indefinite"/>
+    </path>
+    <circle cx="982" cy="150" r="4" fill="#c8f48a"><animate attributeName="cy" values="148;152;148" dur="3s" repeatCount="indefinite"/></circle>
+  </g>
+</svg>
