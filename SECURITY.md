@@ -24,12 +24,13 @@ Do not include real credentials in a report.
 
 The repository currently includes:
 
-- image MIME-type validation;
-- 10 MB image-size validation;
-- explicit default CORS origins;
+- opt-in `X-API-Key` authentication (`API_KEY` / `AGRIGUARD_API_KEY`, constant-time `hmac.compare_digest` verification) on `/api/v1/*` routes (excluding `/health` and `/api/v1/health`), disabled by default (`API_KEY=""`) for local development;
+- HTTP security response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Cache-Control: no-store` on `/api/v1/*` responses) in FastAPI and Nginx;
+- explicit default CORS origins with wildcard (`*`) rejection when `allow_credentials=True`;
+- non-root backend container execution (`appuser`) and Docker Compose healthchecks;
+- image MIME-type validation and 10 MB image-size validation;
 - Pydantic input constraints;
-- Gitleaks pre-commit/CI scanning;
-- Trivy repository/image scanning;
+- Gitleaks pre-commit/CI scanning and Trivy repository/image scanning;
 - Dependabot configuration;
 - provenance and limitation metadata;
 - prompt-boundary wording for retrieved RAG text.
@@ -38,7 +39,7 @@ The repository currently includes:
 
 The current application does **not** yet implement:
 
-- authentication or authorization;
+- multi-user accounts, sessions, or role-based authorization (auth is a single shared opt-in API key);
 - rate limiting;
 - production secret-manager integration;
 - upload malware/content scanning;
@@ -55,6 +56,7 @@ Use `.env` for local development and keep it untracked.
 
 Never commit:
 
+- API keys (`API_KEY` / `AGRIGUARD_API_KEY`);
 - IBM watsonx.ai API keys;
 - database passwords;
 - MinIO credentials;
@@ -62,4 +64,3 @@ Never commit:
 - credential-bearing logs.
 
 Gitleaks should be run before pushing changes.
-
