@@ -1,14 +1,20 @@
+import time
+from datetime import UTC, datetime
+
 import pytest
-from app.services.external.cache import FreshnessState, ProviderCache
+from app.models import Farm
+from app.services.external.cache import FreshnessState, ProviderCache, provider_cache
 from app.services.external.providers.mock_providers import (
     MockGeocodingProvider,
     MockWeatherProvider,
 )
 from app.services.external.types import (
     ClimateData,
+    GeocodedLocation,
     Provenance,
     WeatherData,
 )
+from app.services.farm_context import FarmContextService
 from app.services.risk_engine import RiskEngine
 
 
@@ -54,6 +60,87 @@ async def test_cache_deduplication_and_stale_fallback():
     assert val2 == "result_value"
     assert fresh2 == FreshnessState.CACHED
     assert call_count == 1  # No extra call
+
+
+@pytest.mark.anyio
+async def test_cache_stale_fallback_when_fetch_fails():
+    cache = ProviderCache()
+    key = cache.make_key("stale_test", lat=17.9, lon=79.5)
+
+    async def _ok_fetch():
+        return "cached_weather"
+
+    val, freshness = await cache.get_or_fetch(key, _ok_fetch, "weather")
+    assert val == "cached_weather"
+    assert freshness == FreshnessState.FRESH
+
+    # Age entry past TTL (1800s) but within 4x stale window
+    entry = cache._cache[key]
+    entry.created_at = time.time() - (entry.ttl_seconds + 60)
+
+    async def _failing_fetch():
+        raise RuntimeError("upstream timeout")
+
+    stale_val, stale_freshness = await cache.get_or_fetch(
+        key, _failing_fetch, "weather"
+    )
+    assert stale_val == "cached_weather"
+    assert stale_freshness == FreshnessState.STALE
+
+
+@pytest.mark.anyio
+async def test_farm_context_partial_provider_failure(monkeypatch):
+    service = FarmContextService()
+    monkeypatch.setattr(provider_cache, "_cache", {})
+
+    async def _fake_geocode(query: str) -> GeocodedLocation:
+        return GeocodedLocation(
+            display_name="Warangal, Telangana, India",
+            latitude=17.9784,
+            longitude=79.5941,
+            country="India",
+            state="Telangana",
+            provenance=Provenance(
+                provider="mock_geocoding",
+                provider_name="Mock Geocoding",
+                capability="geocoding",
+            ),
+        )
+
+    async def _failing_provider(*args, **kwargs):
+        raise RuntimeError("provider offline")
+
+    service.geocoding_provider.geocode = _fake_geocode
+    service.weather_provider.get_weather = _failing_provider
+    service.climate_provider.get_climate = _failing_provider
+    service.air_quality_provider.get_air_quality = _failing_provider
+    service.elevation_provider.get_elevation = _failing_provider
+    service.biodiversity_provider.get_biodiversity = _failing_provider
+    service.news_provider.get_news = _failing_provider
+
+    farm = Farm(
+        id=42,
+        name="Partial Failure Farm",
+        location_query="Warangal, Telangana",
+        latitude=17.9784,
+        longitude=79.5941,
+        elevation_m=270.0,
+        primary_crop="Maize",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+
+    ctx = await service.get_farm_context(session=None, farm=farm)
+    assert ctx.weather is not None
+    assert ctx.climate is not None
+    assert ctx.freshness["weather"] == FreshnessState.STALE.value
+    assert ctx.freshness["climate"] == FreshnessState.STALE.value
+    assert ctx.air_quality is None
+    assert ctx.elevation is None
+    assert ctx.biodiversity is None
+    assert ctx.news is None
+    assert ctx.freshness["air_quality"] == FreshnessState.UNAVAILABLE.value
+    assert ctx.freshness["news"] == FreshnessState.UNAVAILABLE.value
 
 
 def test_risk_engine_fungal_pressure():

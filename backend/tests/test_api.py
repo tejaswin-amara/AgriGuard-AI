@@ -50,6 +50,28 @@ def test_disease_route_rejects_oversized_upload():
     assert "10MB" in response.json()["detail"]
 
 
+def test_disease_route_rejects_unsupported_mime_type():
+    response = client.post(
+        "/api/v1/disease/analyze",
+        data={"crop": "tomato"},
+        files={"file": ("notes.txt", b"not an image", "text/plain")},
+    )
+    assert response.status_code == 400
+    assert "Invalid image format" in response.json()["detail"]
+
+
+def test_disease_route_accepts_chunked_upload_under_10mb():
+    # > 1 MB (exceeds single UPLOAD_CHUNK_BYTES read) and < 10 MB limit
+    padded_jpeg = valid_jpeg_bytes + (b"\x00" * (1500 * 1024))
+    response = client.post(
+        "/api/v1/disease/analyze",
+        data={"crop": "tomato"},
+        files={"file": ("chunked.jpg", padded_jpeg, "image/jpeg")},
+    )
+    assert response.status_code == 201
+    assert "predicted_class" in response.json()
+
+
 def test_soil_route():
     response = client.post(
         "/api/v1/soil/advise",
@@ -77,6 +99,95 @@ def test_advisory_route():
     data = response.json()
     assert "recommendation" in data
     assert "citations" in data
+
+
+def test_advisory_history_list_filter_and_detail():
+    farm_a = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Advisory Farm A",
+            "location_query": "Warangal, Telangana",
+            "primary_crop": "Cotton",
+        },
+    ).json()
+    farm_b = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Advisory Farm B",
+            "location_query": "Nizamabad, Telangana",
+            "primary_crop": "Tomato",
+        },
+    ).json()
+
+    soil_res = client.post(
+        "/api/v1/soil/advise",
+        json={
+            "nitrogen": 45,
+            "phosphorus": 32,
+            "potassium": 24,
+            "ph": 6.4,
+            "moisture": 28,
+            "crop": "Cotton",
+            "farm_id": farm_a["id"],
+        },
+    )
+    assert soil_res.status_code == 201
+    soil_id = soil_res.json()["id"]
+
+    disease_res = client.post(
+        "/api/v1/disease/analyze",
+        data={"crop": "Tomato", "farm_id": str(farm_b["id"])},
+        files={"file": ("leaf.jpg", valid_jpeg_bytes, "image/jpeg")},
+    )
+    assert disease_res.status_code == 201
+    disease_id = disease_res.json()["id"]
+
+    adv_a = client.post(
+        "/api/v1/advisory/generate",
+        json={
+            "source_reading_type": "soil",
+            "source_reading_id": soil_id,
+            "farm_id": farm_a["id"],
+        },
+    )
+    assert adv_a.status_code == 201
+    adv_a_id = adv_a.json()["id"]
+
+    adv_b = client.post(
+        "/api/v1/advisory/generate",
+        json={
+            "source_reading_type": "disease",
+            "source_reading_id": disease_id,
+            "farm_id": farm_b["id"],
+        },
+    )
+    assert adv_b.status_code == 201
+    adv_b_id = adv_b.json()["id"]
+
+    list_all = client.get("/api/v1/advisories")
+    assert list_all.status_code == 200
+    all_ids = {item["id"] for item in list_all.json()}
+    assert {adv_a_id, adv_b_id}.issubset(all_ids)
+
+    filtered_a = client.get(f"/api/v1/advisories?farm_id={farm_a['id']}")
+    assert filtered_a.status_code == 200
+    items_a = filtered_a.json()
+    assert len(items_a) >= 1
+    assert all(item["farm_id"] == farm_a["id"] for item in items_a)
+    assert any(
+        item["id"] == adv_a_id
+        and item["source_type"] == "soil"
+        and item["source_id"] == soil_id
+        for item in items_a
+    )
+
+    detail = client.get(f"/api/v1/advisories/{adv_b_id}")
+    assert detail.status_code == 200
+    assert detail.json()["id"] == adv_b_id
+    assert detail.json()["source_type"] == "disease"
+
+    missing = client.get("/api/v1/advisories/999999")
+    assert missing.status_code == 404
 
 
 def test_invalid_farm_id_returns_404():
