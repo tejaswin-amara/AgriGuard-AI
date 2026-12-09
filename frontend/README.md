@@ -75,7 +75,10 @@ The Axios client uses the relative base URL:
 /api/v1
 ```
 
-The current Vite configuration does not define an API proxy, and the Dockerized Nginx frontend does not contain a backend reverse-proxy rule. When running the frontend separately, use a development/reverse-proxy arrangement that makes `/api/v1` reachable by the browser.
+Both local development and Docker deployments proxy `/api/v1` to the FastAPI backend:
+
+- **Vite dev server (`frontend/vite.config.ts`)**: proxies `/api/v1` to `http://localhost:8000` with `changeOrigin: true`.
+- **Docker Nginx (`frontend/nginx.conf`)**: proxies `/api/v1/` to `http://backend:8000`, sets `client_max_body_size 11m;` (supporting up to 10 MB leaf image uploads plus multipart overhead), and falls back to `/index.html` for SPA routes.
 
 ## Current frontend limitations
 
