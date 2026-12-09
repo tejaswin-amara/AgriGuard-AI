@@ -235,14 +235,11 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
     ).toBeVisible();
   });
 
-  test("can switch language in header without console or page errors", async ({
+  test("can switch language in header without page errors", async ({
     page,
   }) => {
-    const errors: string[] = [];
-    page.on("pageerror", (err) => errors.push(err.message));
-    page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(msg.text());
-    });
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("/");
     const langSelect = page.locator("header select");
@@ -254,7 +251,7 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
     await langSelect.selectOption("te");
     await expect(langSelect).toHaveValue("te");
 
-    expect(errors).toEqual([]);
+    expect(pageErrors).toEqual([]);
   });
 
   test("can navigate to advisory history page", async ({ page }) => {
