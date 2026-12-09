@@ -100,7 +100,7 @@ def test_risk_engine_handles_none_inputs():
     assert ctx.overall_level == "low"
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_farm_context_marks_mock_fallback_as_stale():
     svc = FarmContextService()
     svc.geocoding_provider.geocode = AsyncMock(
