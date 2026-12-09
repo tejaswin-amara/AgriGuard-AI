@@ -1,83 +1,88 @@
-# Data & Model Artifacts
+# Data and Model Artifacts
 
-> **Current-state reference:** 2026-09-30
+> **Current-state reference:** 2026-12-09
 
-This repository keeps model code and reproducible generation logic in Git while treating generated ML artifacts and derived vector stores as rebuildable state.
+This repository keeps model source, training code, and the small advisory corpus in Git. Generated model files and vector indexes are rebuildable local state.
 
-## What is committed
+## Soil model
 
-### Model code
+### Training data
 
-Committed:
+`models/soil/train.py` generates 1,000 synthetic samples with five features:
 
-- `models/disease/model.py`
-- `models/disease/inference.py`
-- `models/soil/train.py`
-- `models/soil/inference.py`
+- nitrogen (N);
+- phosphorus (P);
+- potassium (K);
+- pH;
+- moisture.
 
-### RAG code and corpus
+Class labels are assigned by simple heuristic rules in the training script. They are not derived from laboratory measurements, a field trial, or a validated agricultural dataset.
 
-Committed:
+### Training and output
 
-- `rag/corpus/*.md`
-- `rag/ingestion/ingest.py`
-- `rag/retrieval/retrieve.py`
-
-The current corpus contains three Markdown demo documents.
-
-## What is generated locally
-
-### Soil model artifact
-
-Running:
+From the repository root, install `backend/requirements.txt` in an environment with the model dependencies, then run:
 
 ```bash
 python models/soil/train.py
 ```
 
-generates:
+This writes the XGBoost native JSON artifact:
 
 ```text
-models/soil/soil_model_synthetic.pkl
+models/soil/soil_model_synthetic.json
 ```
 
-The artifact is excluded from version control.
+The artifact is ignored by version control and can be regenerated from the script. Inference loads it when available; if it is absent, the service returns a deterministic demo fallback. Both paths remain synthetic/demo behavior.
 
-### ChromaDB vector store
+## Disease inference
 
-Running:
+The active implementation is `models/disease/inference.py`.
+
+- It validates that the uploaded bytes can be opened as an image.
+- It does not load trained weights or execute a trained classifier.
+- It returns a deterministic demonstration class and fixed confidence value.
+- The result is explicitly marked as demo output and is not a field diagnosis.
+
+Do not infer that dataset names or model architecture references in provenance metadata mean a trained checkpoint is active.
+
+## Advisory corpus and retrieval index
+
+The source corpus is stored in `rag/corpus/` as Markdown. It currently contains three demonstration documents. The ingestion script in `rag/ingestion/ingest.py` reads one chunk per Markdown file, creates embeddings with `all-MiniLM-L6-v2`, and upserts them into the ChromaDB collection `agri_advisory`.
+
+Build or rebuild the index from the repository root:
 
 ```bash
 python rag/ingestion/ingest.py
 ```
 
-creates a persistent ChromaDB store under:
+For a running Compose backend:
 
-```text
-rag/vector_db/
+```bash
+docker compose exec backend python /app/rag/ingestion/ingest.py
 ```
 
-This is derived from the Markdown corpus and should be rebuildable.
+The derived index is stored in `rag/vector_db/`. It is not source data and should not be committed. The first ingestion may download the embedding model. Re-run ingestion after editing corpus documents.
 
-## Disease model status
+The RAG service returns an insufficient-evidence response when no corpus material is retrieved. The three-document corpus is a prototype knowledge base, not a comprehensive or field-reviewed source of agricultural advice.
 
-The current disease inference path does not require a trained model artifact. The MobileNetV2 architecture exists as a structural definition, while the active inference implementation returns deterministic demo output.
+## Provider and data provenance
 
-## Data provenance
+Farm context can include external geocoding, weather, climate, air-quality, elevation, biodiversity, and news data. Provider health and freshness metadata should be preserved when displaying or consuming these values.
 
-The repository does not currently contain a field-validated disease dataset or laboratory soil dataset.
+Weather and climate may fall back to deterministic mock providers when upstream calls fail. Such values must not be described as live observations.
 
-The soil labels are generated from heuristic rules over synthetic data.
+The optional IBM watsonx.ai / Granite provider is configured through environment variables. Without valid credentials, the application uses its local deterministic text-generation provider.
 
-A service-level disease provenance field mentions PlantVillage, but the active inference path does not load a PlantVillage-trained checkpoint.
+## Version-control policy
 
-## Versioning policy
+Commit:
+- model source and training/inference scripts;
+- the small Markdown source corpus;
+- schemas, model cards, dataset cards, and provenance documentation.
 
-Do not commit large generated weights or vector stores merely to make a demo work. Keep:
+Do not commit:
+- generated `soil_model_synthetic.json` files;
+- generated `rag/vector_db/` directories;
+- local datasets, credentials, or provider response caches.
 
-- training/inference code in Git;
-- corpus source documents in Git when small enough and legally appropriate;
-- generated model artifacts outside Git;
-- generated ChromaDB state outside Git.
-
-For a real training program, add a dedicated data/model versioning workflow only when the dataset and artifact lifecycle actually requires it.
+Keep artifacts reproducible and their provenance explicit. Add a dedicated data/model versioning system only when real datasets or released model artifacts require one.
