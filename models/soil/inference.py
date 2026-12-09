@@ -5,17 +5,17 @@ import xgboost as xgb
 
 
 class SoilInference:
-    def __init__(self):
+    def __init__(self, model_path: str | None = None):
         self.version = "xgboost-synthetic-v1"
         self.is_synthetic = True
         self.classes = ["Optimal", "High Risk (pH imbalance)", "Suboptimal (Stress)"]
 
-        model_path = os.path.join(
+        resolved_path = model_path or os.path.join(
             os.path.dirname(__file__), "soil_model_synthetic.json"
         )
-        if os.path.exists(model_path):
+        if os.path.exists(resolved_path):
             self.model = xgb.XGBClassifier()
-            self.model.load_model(model_path)
+            self.model.load_model(resolved_path)
         else:
             self.model = None
 
@@ -33,7 +33,7 @@ class SoilInference:
 
         features = np.array([[n, p, k, ph, moisture]])
         probs = self.model.predict_proba(features)[0]
-        class_idx = np.argmax(probs)
+        class_idx = int(np.argmax(probs))
 
         return {
             "category": self.classes[class_idx],

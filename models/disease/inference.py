@@ -1,6 +1,6 @@
 import io
 
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 
 class DiseaseInference:
@@ -15,15 +15,15 @@ class DiseaseInference:
 
     def predict(self, image_bytes: bytes) -> dict:
         """
-        Simulate a prediction. In demo mode, we just return a deterministic result
-        so the evaluator has a consistent experience.
+        Simulate a prediction. In demo mode, we validate image bytes and return
+        a deterministic result so the evaluator has a consistent experience.
         """
-        # Read image to ensure it's valid, but we don't actually run the mock model
-        # to save memory and avoid uninitialized weights giving random results.
+        if not image_bytes:
+            raise ValueError("Invalid or empty image file.")
+
         try:
-            Image.open(io.BytesIO(image_bytes)).convert("RGB")
-            # For demo, if image is small, maybe it's healthy, otherwise blighted
-            # Just returning a fixed mock result for demo determinism.
+            with Image.open(io.BytesIO(image_bytes)) as img:
+                img.convert("RGB")
             return {
                 "class": "Leaf Blight",
                 "confidence": 0.85,
@@ -31,5 +31,5 @@ class DiseaseInference:
                 "is_demo": self.is_demo,
                 "limitation": "Demo output. Not a real agricultural diagnosis.",
             }
-        except Exception as e:
-            raise ValueError(f"Invalid image: {e!s}")
+        except (UnidentifiedImageError, OSError, ValueError) as exc:
+            raise ValueError("Invalid or corrupted image file.") from exc
