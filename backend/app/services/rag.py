@@ -1,12 +1,16 @@
 from app.schemas import Citation
-from app.services.llm import get_llm_provider
+from app.services.llm import LLMProvider, get_llm_provider
 from rag.retrieval.retrieve import AdvisoryRetriever
 
 
 class RAGService:
-    def __init__(self):
-        self.retriever = AdvisoryRetriever()
-        self.llm = get_llm_provider()
+    def __init__(
+        self,
+        retriever: AdvisoryRetriever | None = None,
+        llm: LLMProvider | None = None,
+    ):
+        self.retriever = retriever or AdvisoryRetriever()
+        self.llm = llm or get_llm_provider()
 
     def generate_advisory(
         self,

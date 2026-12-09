@@ -27,7 +27,7 @@
 </p>
 
 > [!WARNING]
-> **AgriGuard AI is a prototype, not an agronomic diagnostic or treatment system.** The soil model is trained on synthetic, rule-labelled data; the leaf-image path returns deterministic demo output rather than a trained classifier; and the advisory retriever uses a three-document demonstration corpus. Results are not field-validated. Do not use them as the sole basis for fertilizer, pesticide, irrigation or other farm-management decisions.
+> **AgriGuard AI is a prototype, not an agronomic diagnostic or treatment system.** The soil model is trained on synthetic, rule-labelled data; the leaf-image path returns deterministic demo output rather than a trained classifier; and the advisory retriever uses an eight-document demonstration corpus. Results are not field-validated. Do not use them as the sole basis for fertilizer, pesticide, irrigation or other farm-management decisions.
 
 ## Why AgriGuard?
 
@@ -64,8 +64,8 @@ The project is designed to make **context, provenance and limitations visible**�
 | **Environmental context** | Collects weather, historical climate, air quality, elevation and biodiversity context through provider adapters. | Provider availability and freshness vary; weather and climate can fall back to mock values. |
 | **Soil analysis** | Accepts N, P, K, pH and moisture values and runs an XGBoost classifier when its generated model artifact exists. | Training uses 1,000 synthetic samples with heuristic labels. It is not laboratory- or field-validated. |
 | **Leaf-image demonstration** | Validates JPEG, PNG or WebP uploads and records a demonstration analysis. | Active inference returns a fixed demo result; no trained disease weights are loaded. |
-| **Advisory generation** | Retrieves passages from the local Markdown corpus, attaches citations and passes context to a local or optional IBM provider. | The corpus has three demonstration documents. Retrieval is not a substitute for expert review. |
-| **Responsible AI / insights** | Provides UI surfaces for insights, advisory history, project details and responsible-AI context. | Advisory-history list/detail routes currently have a frontend/backend path mismatch; see [known integration gaps](#known-integration-gaps). |
+| **Advisory generation** | Retrieves passages from the local Markdown corpus, attaches citations and passes context to a local or optional IBM provider. | The corpus has eight demonstration documents. Retrieval is not a substitute for expert review. |
+| **Responsible AI / insights** | Provides UI surfaces for insights, advisory history, project details and responsible-AI context. | Provides UI surfaces for insights, advisory history (`/api/v1/advisories`), project details and responsible-AI context. |
 
 ## How it fits together
 
@@ -92,7 +92,7 @@ flowchart TB
     Soil["Synthetic-data XGBoost"]
     Leaf["Deterministic leaf-image demo"]
     RAG["ChromaDB retrieval"]
-    Corpus["3 Markdown demo documents"]
+    Corpus["8 Markdown demo documents"]
     LLM["Local deterministic provider<br/>Optional IBM watsonx.ai / Granite"]
 
     Browser --> Edge --> API
@@ -151,7 +151,7 @@ The Compose database credentials are development defaults. Change them and use a
 
 ### Build the local advisory index
 
-The ChromaDB index is derived from the three Markdown documents in `rag/corpus/`; it is generated locally rather than committed as a binary artifact.
+The ChromaDB index is derived from the eight Markdown documents in `rag/corpus/`; it is generated locally rather than committed as a binary artifact.
 
 ```bash
 docker compose exec backend python /app/rag/ingestion/ingest.py
@@ -214,6 +214,7 @@ The API prefix is `/api/v1`. Swagger UI at `/docs` is the live, authoritative AP
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | Application and provider health |
 | `GET`, `POST` | `/api/v1/farms` | List and create farm profiles |
+| `GET` | `/api/v1/advisories`, `/api/v1/advisories/{id}` | List and inspect advisory history |
 | `GET` | `/api/v1/farms/{farm_id}` | Retrieve a farm |
 | `GET` | `/api/v1/farms/{farm_id}/context` | Aggregate farm context |
 | `POST` | `/api/v1/location/geocode` | Resolve a location query |
@@ -225,26 +226,19 @@ The API prefix is `/api/v1`. Swagger UI at `/docs` is the live, authoritative AP
 | `GET` | `/api/v1/providers/health` | Provider health details |
 | `GET` | `/api/v1/news`, `/api/v1/biodiversity` | Agriculture news and biodiversity context |
 
-### Known integration gaps
-
-- The backend advisory-history list/detail routes are currently exposed as `/api/v1/advisorys` and `/api/v1/advisorys/{id}` (the router prefix `/advisory` plus an `s` suffix).
-- The frontend client currently requests `/api/v1/advisories` and `/api/v1/advisories/{id}`.
-
-That mismatch means advisory generation can be used independently, but the history list/detail integration needs reconciliation before relying on that screen.
-
 ## Models, data and provenance
 
 | Component | Current implementation | What the output does *not* mean |
 | --- | --- | --- |
 | **Soil model** | XGBoost trained on 1,000 synthetic samples; inputs are nitrogen, phosphorus, potassium, pH and moisture. | Not a validated soil test, fertilizer prescription or calibrated field probability. |
 | **Disease model** | Pillow validates image readability; active inference returns a deterministic `Leaf Blight` demo label with a fixed confidence value. | Not image classification, disease diagnosis or treatment guidance. |
-| **Advisory retrieval** | Three Markdown documents, one chunk per document, ChromaDB and `all-MiniLM-L6-v2` embeddings. | Not a comprehensive or peer-reviewed agricultural evidence base. |
+| **Advisory retrieval** | Eight Markdown documents, one chunk per document, ChromaDB and `all-MiniLM-L6-v2` embeddings. | Not a comprehensive or peer-reviewed agricultural evidence base. |
 | **Text generation** | Local deterministic provider by default; optional IBM watsonx.ai / Granite. | Provider output still requires human and domain review. |
 | **Environmental context** | External provider responses with status/freshness metadata and some deterministic fallback values. | A fallback value is not a live observation. |
 
 Generated artifacts are intentionally reproducible and excluded from Git:
 
-- Soil model: `python models/soil/train.py` writes `models/soil/soil_model_synthetic.json`.
+- Soil model: `python models/soil/train.py` writes `models/soil/soil_model_synthetic.json`; `PYTHONPATH=. python models/soil/evaluate.py` runs the synthetic benchmark.
 - Retrieval index: `python rag/ingestion/ingest.py` writes `rag/vector_db/`.
 
 Read [DATA_AND_MODELS.md](DATA_AND_MODELS.md) before interpreting model outputs or adding datasets.
@@ -255,12 +249,11 @@ This repository is a development prototype. The following constraints matter:
 
 - **No field validation:** soil training labels are heuristic labels over synthetic data. No representative lab/field benchmark or calibration is provided.
 - **No trained disease inference:** uploaded images are validated, but the active inference path does not load trained weights and returns deterministic demo output.
-- **Small advisory corpus:** the retrieval layer currently indexes three Markdown demo documents.
+- **Small advisory corpus:** the retrieval layer currently indexes eight Markdown demo documents.
 - **Variable provider freshness:** upstream services can time out or fail; selected providers use mock fallbacks. Check provider and freshness metadata.
 - **No authentication or authorization:** the current API is not suitable for untrusted public exposure.
 - **No durable image object storage:** the disease route records an image key, but does not persist uploaded image bytes to object storage.
 - **Prototype deployment only:** production TLS, secret rotation, backups, rate limiting and centralized observability are not configured.
-- **Advisory-history route mismatch:** see the integration note above.
 
 These limitations are part of the current implementation, not optional caveats. Do not present the project as production-ready or its outputs as validated agronomic advice.
 
@@ -274,7 +267,7 @@ These limitations are part of the current implementation, not optional caveats. 
 │   ├── disease/              # Image-validation demo inference
 │   └── soil/                 # Synthetic soil training and inference
 ├── rag/
-│   ├── corpus/               # Three Markdown advisory demo documents
+│   ├── corpus/               # Eight Markdown advisory demo documents
 │   ├── ingestion/            # ChromaDB index builder
 │   └── retrieval/             # Advisory retrieval
 ├── docs/
