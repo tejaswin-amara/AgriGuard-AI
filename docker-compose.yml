@@ -20,7 +20,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      DATABASE_URL: postgresql://agriguard:agriguard_local_dev@db:5432/agriguard
+      DATABASE_URL: postgresql+psycopg://agriguard:agriguard_local_dev@db:5432/agriguard
       WATSONX_API_KEY: ${WATSONX_API_KEY:-}
       WATSONX_PROJECT_ID: ${WATSONX_PROJECT_ID:-}
       WATSONX_URL: ${WATSONX_URL:-https://us-south.ml.cloud.ibm.com}
