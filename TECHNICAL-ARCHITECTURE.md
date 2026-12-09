@@ -1,269 +1,165 @@
 # AgriGuard AI — Technical Architecture
 
-> **Document status:** Current implementation reference  
-> **Last reconciled:** 2026-09-30  
-> **Scope:** `main` branch of `tejaswin-amara/AgriGuard-AI`
+> **Status:** Current implementation reference  
+> **Last reconciled:** 2026-12-09  
+> **Scope:** `main` branch
 
-This document describes the architecture that is actually present in the repository. It deliberately separates implemented behavior from future production work.
+This document describes the implementation currently present in the repository. It distinguishes working software paths from demo behavior, generated state, and production gaps.
 
 ## 1. System overview
 
-AgriGuard AI is a full-stack agricultural decision-support prototype with four main layers:
+AgriGuard AI is a local-first agricultural decision-support prototype with four layers:
 
-1. **React frontend** — farm dashboard, farm setup, soil analysis, disease analysis, insights, advisory history, responsible-AI information, and about page.
-2. **FastAPI backend** — REST API, request validation, orchestration, persistence, model integration, provider integration, risk calculation, and advisory generation.
-3. **ML/RAG layer** — a deterministic MobileNetV2 disease demo, an XGBoost soil classifier trained from synthetic heuristic data, ChromaDB retrieval, sentence-transformer embeddings, and a configurable local/IBM Granite generation layer.
-4. **Infrastructure/data services** — PostgreSQL, MinIO, Docker Compose, GitHub Actions, and local ChromaDB persistence.
+1. **Frontend:** React 19, TypeScript 6, Vite 8, React Router 7, Tailwind CSS 4, Axios, and i18next.
+2. **API:** Python 3.12, FastAPI, Uvicorn, Pydantic Settings, and SQLModel.
+3. **Agricultural logic:** farm-context orchestration, heuristic risk signals, synthetic-data soil inference, deterministic disease demonstration, and retrieval-grounded advisory generation.
+4. **Persistence and runtime:** PostgreSQL 16, a local ChromaDB index, Docker Compose, and Nginx.
 
-## 2. Runtime architecture
+There is no Redis, MinIO, or pgvector service in the current Compose stack.
 
-```mermaid
-flowchart TD
-    Browser["React 19 + TypeScript + Vite"] --> API["FastAPI /api/v1"]
+## 2. Request flow
 
-    API --> FARM["Farm + Location"]
-    API --> WEATHER["Weather + Climate"]
-    API --> ENV["Environment"]
-    API --> ML["Disease + Soil Services"]
-    API --> RISK["Risk Engine"]
-    API --> RAG["RAG Service"]
-    API --> DB["PostgreSQL"]
+The browser calls the API through the relative `/api/v1` prefix. During development, Vite proxies that prefix to `localhost:8000`; in the container stack, Nginx proxies it to the `backend` service.
 
-    ML --> DISEASE["MobileNetV2 demo inference"]
-    ML --> SOIL["XGBoost synthetic classifier"]
+The FastAPI application mounts routers from `backend/app/api/routes/`. It coordinates persistence, provider calls, soil and disease services, and the RAG service. PostgreSQL stores farm profiles and analysis/advisory records. ChromaDB is a local, rebuildable retrieval index under `rag/vector_db/`.
 
-    RAG --> CHROMA["ChromaDB"]
-    RAG --> EMB["all-MiniLM-L6-v2"]
-    RAG --> LLM["Local Demo or IBM watsonx.ai / Granite"]
+## 3. Frontend
 
-    WEATHER --> OM["Open-Meteo"]
-    WEATHER --> NASA["NASA POWER"]
-    FARM --> NOM["Nominatim / OpenStreetMap"]
-    ENV --> AQ["OpenAQ"]
-    ENV --> TOPO["Open Topo Data"]
-    ENV --> GBIF["GBIF"]
-    ENV --> NEWS["Curated agriculture news provider"]
+The route tree in `frontend/src/App.tsx` exposes:
 
-    API -. configured object-storage dependency .-> MINIO["MinIO"]
+| Path | Page |
+| --- | --- |
+| `/` | Dashboard |
+| `/farm` | Farm setup |
+| `/soil` | Soil analysis |
+| `/disease` | Disease demonstration |
+| `/insights` | Insights |
+| `/history` | Advisory history |
+| `/responsible-ai` | Responsible AI |
+| `/about` | About |
+
+The API client is defined in `frontend/src/services/api.ts` and uses `/api/v1` as its base URL.
+
+## 4. Backend and persistence
+
+- `backend/app/main.py` creates the FastAPI application, configures CORS, mounts routers, and initializes SQLModel tables during application lifespan.
+- `backend/app/db/session.py` normalizes PostgreSQL URLs to the psycopg 3 dialect and creates the SQLModel engine.
+- PostgreSQL is the relational store. Compose currently provisions PostgreSQL 16.
+- Alembic configuration exists, but application startup currently calls `SQLModel.metadata.create_all`; do not describe migrations as the active startup mechanism.
+- Provider caching is process-local. It is not a shared Redis cache.
+
+## 5. Farm and environmental context
+
+`FarmContextService` coordinates external context providers concurrently and returns provider status and freshness metadata.
+
+Current provider integrations include:
+
+- Nominatim for geocoding;
+- Open-Meteo for weather;
+- NASA POWER for historical climate;
+- OpenAQ for air quality;
+- OpenTopoData for elevation;
+- GBIF for biodiversity;
+- a curated agriculture-news provider.
+
+Weather and climate use deterministic mock fallbacks when upstream retrieval fails. These fallback values are not observations. Consumers should inspect freshness and provider metadata before interpreting results.
+
+The risk engine emits qualitative indicators such as fungal pressure, water stress, heat stress, and an overall risk level. These are heuristic signals, not calibrated probabilities.
+
+## 6. Soil inference
+
+`models/soil/train.py` generates 1,000 synthetic samples over nitrogen, phosphorus, potassium, pH, and moisture. Target labels are assigned using explicit heuristic rules, then an XGBoost classifier is trained.
+
+Running the trainer writes `models/soil/soil_model_synthetic.json`. The artifact is generated locally and is not committed. `models/soil/inference.py` loads that artifact when present; otherwise it returns a deterministic demo fallback.
+
+The model is synthetic-data trained and not validated against laboratory soil measurements or field outcomes. Its confidence values must not be represented as calibrated real-world probabilities.
+
+## 7. Disease demonstration
+
+`models/disease/inference.py` opens and validates the uploaded image but does not load trained weights or perform learned image classification. It returns a deterministic `Leaf Blight` demo result with a fixed confidence value.
+
+The MobileNet-style model history or dataset provenance metadata must not be mistaken for an active trained inference path. The disease output is not a crop diagnosis.
+
+The API validates supported MIME types and enforces a 10 MB streaming upload limit. It records an image key in the analysis row, but the current route does not persist image bytes to an object store.
+
+## 8. Retrieval-augmented advisory generation
+
+The source corpus is in `rag/corpus/` and currently contains three Markdown demonstration documents. The ingestion script:
+
+1. reads Markdown and simple front matter;
+2. treats each file as one document chunk;
+3. creates sentence-transformer embeddings using `all-MiniLM-L6-v2`;
+4. upserts documents into a persistent ChromaDB collection named `agri_advisory`.
+
+Build the index with:
+
+```bash
+python rag/ingestion/ingest.py
 ```
 
-## 3. Repository architecture
+When using Docker Compose, run it inside the backend container:
 
-| Path | Responsibility |
-|---|---|
-| `backend/app/api/routes/` | REST endpoint modules |
-| `backend/app/services/` | Application services, RAG, LLM, risk, ML integration |
-| `backend/app/services/external/` | Provider interfaces, transport, cache, registry, typed external data |
-| `backend/app/models/` | SQLModel persistence models |
-| `backend/app/schemas/` | Pydantic API contracts |
-| `backend/tests/` | Backend API, database, provider, and RAG tests |
-| `models/disease/` | MobileNetV2 demo architecture and inference |
-| `models/soil/` | Synthetic-data generation, XGBoost training/inference |
-| `rag/corpus/` | Three demo advisory Markdown documents |
-| `rag/ingestion/` | ChromaDB corpus ingestion |
-| `rag/retrieval/` | Semantic retrieval |
-| `frontend/src/pages/` | User-facing application pages |
-| `frontend/src/components/` | Reusable UI elements |
-| `frontend/tests/e2e/` | Playwright smoke/critical-journey tests |
-| `docker-compose.yml` | Local PostgreSQL, MinIO, backend and frontend services |
-
-## 4. API layer
-
-The FastAPI application is created in `backend/app/main.py` with:
-
-- application version `2.0.0`;
-- API prefix `/api/v1`;
-- explicit CORS origins from configuration;
-- OpenAPI JSON at `/api/v1/openapi.json`;
-- route groups for health, farms, location, weather, environment, providers, news, biodiversity, disease, soil, and advisory history/generation.
-
-Database tables are currently created from SQLModel metadata during application startup. Alembic is present in the repository, including an initial revision, but the current application startup path does not invoke Alembic.
-
-## 5. Persistence model
-
-PostgreSQL is the intended local relational database. The repository defines:
-
-- `Farm`
-- `FarmLocation`
-- `ExternalObservation`
-- `WeatherSnapshot`
-- `ClimateSnapshot`
-- `EnvironmentSnapshot`
-- `DiseaseAnalysis`
-- `SoilReading`
-- `AdvisoryRecord`
-
-The API persists farm records, disease-analysis records, soil readings, and advisory records. The snapshot models provide a schema for richer historical storage.
-
-## 6. External provider architecture
-
-All providers implement capability-specific interfaces derived from `ExternalDataProvider`.
-
-Implemented adapters:
-
-| Provider | Capability | Required flag |
-|---|---|---|
-| Open-Meteo | current weather + forecast | Yes |
-| NASA POWER | historical agroclimate | Yes |
-| Nominatim / OpenStreetMap | geocoding | Yes |
-| OpenAQ | air quality | No |
-| Open Topo Data / ETOPO1 | elevation | No |
-| GBIF | biodiversity observations | No |
-| Curated agriculture news provider | demo advisory/outbreak news | No |
-
-The provider cache is in-process and uses TTL policies for each capability. It supports cache freshness states, stale-cache fallback, and in-flight request coalescing.
-
-## 7. Farm context orchestration
-
-`FarmContextService` coordinates location resolution plus weather, climate, air-quality, elevation, biodiversity, and news retrieval concurrently with `asyncio.gather(..., return_exceptions=True)`.
-
-The resulting `FarmContextResponse` includes:
-
-- farm metadata;
-- geocoded location;
-- weather and short forecast;
-- historical climate summary;
-- optional environmental data;
-- qualitative risk context;
-- provider health;
-- freshness states.
-
-The current implementation still contains deterministic mock fallbacks for weather and climate when the live provider path fails. This is prototype resilience behavior and must not be treated as observed field data.
-
-## 8. Risk engine
-
-`RiskEngine` converts available environmental inputs into qualitative signals rather than calibrated probabilities.
-
-Current signals:
-
-- **fungal pressure:** `low`, `moderate`, or `elevated`;
-- **water stress:** `optimal`, `moderate`, or `severe`;
-- **heat stress:** `none`, `mild`, or `high`;
-- **overall level:** `low`, `moderate`, or `elevated`.
-
-The rules use humidity, temperature, precipitation, soil moisture, recent rainfall, dry-spell duration, ET₀, VPD, and available climate data. These are heuristic decision-support signals, not statistical probabilities.
-
-## 9. ML architecture
-
-### Disease
-
-`models/disease/model.py` defines a three-class MobileNetV2 architecture. The active `DiseaseInference` implementation does not load trained weights; it validates the image and returns a deterministic demo result.
-
-Current class labels:
-
-- `Healthy`
-- `Leaf Blight`
-- `Rust`
-
-The active inference path currently returns `Leaf Blight` with a fixed demo confidence value. That value is not calibrated model confidence.
-
-### Soil
-
-`models/soil/train.py` generates 1,000 synthetic samples across N, P, K, pH, and moisture and derives labels from heuristic rules. An XGBoost classifier is trained and written to `soil_model_synthetic.pkl`.
-
-Inference returns one of:
-
-- `Optimal`
-- `High Risk (pH imbalance)`
-- `Suboptimal (Stress)`
-
-If the generated model artifact is missing, the current inference code uses a deterministic fallback.
-
-## 10. RAG architecture
-
-The repository contains a small Markdown corpus under `rag/corpus/`.
-
-Ingestion:
-
-```text
-Markdown -> front-matter parsing -> one chunk/document -> Sentence Transformer -> ChromaDB
+```bash
+docker compose exec backend python /app/rag/ingestion/ingest.py
 ```
 
-Retrieval:
+The index is derived state and can be rebuilt from the corpus. The Compose file does not mount a dedicated persistent volume for `rag/vector_db/`; rebuilding the backend container may require re-ingestion.
 
-```text
-Query -> embedding -> ChromaDB similarity search -> top retrieved documents -> advisory context
-```
+If no evidence is retrieved, the RAG service returns an insufficient-evidence response rather than inventing citations or recommendations.
 
-The current advisory service uses up to three retrieved citations and refuses to fabricate an advisory when no evidence is retrieved.
+## 9. Text-generation providers
 
-The corpus is a **demo corpus**, not a comprehensive or field-validated agricultural evidence base.
+The local deterministic provider is the default. When both `WATSONX_API_KEY` and `WATSONX_PROJECT_ID` are configured, the service can initialize IBM watsonx.ai / Granite using the configured model ID (default: `ibm/granite-4-h-small`).
 
-## 11. LLM architecture
+Initialization or generation failures fall back to the local provider. A provider label and limitation are returned with the advisory. The local provider is a demo synthesizer, not a general-purpose LLM.
 
-`backend/app/services/llm.py` exposes an abstract provider interface.
+## 10. Container topology
 
-### Local demo provider
+Docker Compose currently defines three services:
 
-Used by default when IBM credentials are absent. It produces deterministic, bounded text from the retrieved context.
+| Service | Runtime | Port | Responsibility |
+| --- | --- | ---: | --- |
+| `db` | PostgreSQL 16 Alpine | 5432 | Relational persistence |
+| `backend` | Python 3.12 slim | 8000 | FastAPI, model, provider, and RAG services |
+| `frontend` | Node 22 build + Nginx Alpine runtime | 80 | Static React app and API reverse proxy |
 
-### IBM watsonx.ai / Granite
+The backend image includes the `backend/`, `models/`, and `rag/` source trees. The frontend Nginx configuration forwards `/api/v1/` to `http://backend:8000`.
 
-Used when both `WATSONX_API_KEY` and `WATSONX_PROJECT_ID` are configured. The configured SDK is `ibm-watsonx-ai`.
+Compose credentials are development defaults and must not be reused for production.
 
-Generation is constrained by an evidence-grounding prompt. Initialization or generation errors fall back to the local provider.
+## 11. API surface
 
-## 12. Infrastructure
+The API prefix is `/api/v1`. FastAPI generates the OpenAPI schema at `/api/v1/openapi.json` and Swagger UI at `/docs`.
 
-Docker Compose provisions:
+The main route groups cover health, farms, location, weather, climate, environment, providers, news, biodiversity, disease, soil, and advisory generation.
 
-- PostgreSQL 16 Alpine;
-- MinIO;
-- FastAPI backend on port 8000;
-- React static frontend served by Nginx on port 80.
+**Known route mismatch:** the advisory-history frontend calls `/advisories`, while the current backend list/detail handlers are mounted at `/advisorys` (the `/advisory` router prefix plus the `s` path suffix). Reconcile this before relying on advisory-history list/detail behavior. Advisory generation uses `/advisory/generate`.
 
-The repository also defines GitHub Actions for backend tests/linting, frontend lint/build/E2E checks, security scanning, and Docker build scanning.
+## 12. Security and production boundaries
 
-## 13. Verification status
+Current safeguards include request schema validation, image MIME/size checks, configured CORS, Gitleaks and Trivy workflow steps, and explicit model/advisory limitation metadata.
 
-The latest inspected `main` CI run on 2026-09-29 had:
+The following are not implemented or not production-ready:
 
-- backend tests: **success**;
-- security scan: **success**;
-- Docker build/scan: **success**;
-- frontend job: **failure** at the Biome check, with 29 reported formatting/lint errors, preventing subsequent frontend build and Playwright steps in that run.
+- authentication and authorization;
+- durable object storage for uploaded disease images;
+- shared/distributed caching;
+- production secrets management, TLS, backups, and rate limiting;
+- centralized production observability and deployment infrastructure;
+- field-validated disease and soil models;
+- a comprehensive, reviewed agricultural knowledge corpus.
 
-Therefore this repository should **not** be described as having a currently green all-check CI pipeline until a later run proves it.
+Do not describe this repository as production-ready or as a validated agronomic decision system.
 
-## 14. Known implementation gaps
-
-These are intentionally documented rather than hidden:
-
-- no authentication/authorization layer is implemented;
-- disease inference is demo-only;
-- soil training data is synthetic;
-- the advisory corpus is demo-sized;
-- the news provider is static/curated rather than a live feed;
-- deterministic fallback providers exist for prototype/testing paths;
-- MinIO is configured but the disease upload path currently records an image key without storing the uploaded bytes through the MinIO client;
-- frontend API requests use a relative `/api/v1` base URL, while the shipped Nginx container does not contain a reverse-proxy rule to the backend;
-- Alembic exists but startup currently calls SQLModel table creation directly;
-- production deployment, rate limiting, authentication, observability backends, and mobile/offline support are not implemented.
-
-## 15. Security posture
-
-Repository-level controls currently include:
-
-- MIME and 10 MB size validation for disease image uploads;
-- explicit CORS defaults;
-- Gitleaks in pre-commit/CI;
-- Trivy scanning in CI;
-- dependency update automation through Dependabot;
-- input constraints in Pydantic schemas;
-- prompt-injection-aware wording in the Granite prompt;
-- explicit provenance and limitation fields.
-
-These measures do not make the prototype production-secure. The threat model and security policy remain the authoritative security documentation.
-
-## 16. Related documents
+## 13. Related documentation
 
 - [README](README.md)
-- [Data & Models](DATA_AND_MODELS.md)
-- [Dataset Card](docs/dataset-card/DATASET_CARD.md)
-- [Disease Model Card](docs/model-card/DISEASE_MODEL_CARD.md)
-- [Soil Model Card](docs/model-card/SOIL_MODEL_CARD.md)
-- [Demo Guide](docs/demo/DEMO.md)
-- [Architecture ADRs](docs/architecture/adr/)
+- [Agent instructions](AGENTS.md)
+- [Data and model artifact policy](DATA_AND_MODELS.md)
+- [Dataset card](docs/dataset-card/DATASET_CARD.md)
+- [Disease model card](docs/model-card/DISEASE_MODEL_CARD.md)
+- [Soil model card](docs/model-card/SOIL_MODEL_CARD.md)
+- [Demo guide](docs/demo/DEMO.md)
+- [Container architecture](docs/architecture/container.md)
+- [Deployment notes](docs/architecture/deployment.md)
 - [Runbooks](docs/runbooks/)
-- [Internship Compliance](docs/INTERNSHIP-COMPLIANCE.md)
-- [Security Policy](SECURITY.md)
