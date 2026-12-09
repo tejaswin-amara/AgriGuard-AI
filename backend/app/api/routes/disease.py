@@ -13,6 +13,25 @@ from app.services.farm_context import farm_context_service
 router = APIRouter(prefix="/disease", tags=["Disease"])
 
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/pjpeg"}
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+UPLOAD_CHUNK_BYTES = 1024 * 1024
+
+
+async def _read_bounded_upload(upload_file: UploadFile) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload_file.read(UPLOAD_CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="File size exceeds maximum 10MB limit.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 @router.post(
@@ -44,24 +63,23 @@ async def analyze_disease(
             detail="Invalid image format. Supported formats are JPEG, PNG, and WebP.",
         )
 
-    # Read image file bytes with 10MB upload limit
-    image_bytes = await upload_file.read()
-    if len(image_bytes) > 10 * 1024 * 1024:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File size exceeds maximum 10MB limit.",
-        )
+    # Stream-bound image file bytes with 10MB upload limit
+    image_bytes = await _read_bounded_upload(upload_file)
 
     # 1. Fetch farm context if farm_id provided
     risk_ctx = None
     weather_summary = None
-    if farm_id:
+    if farm_id is not None:
         farm = session.get(Farm, farm_id)
-        if farm:
-            fctx = await farm_context_service.get_farm_context(session, farm)
-            risk_ctx = fctx.risk_context
-            if fctx.weather:
-                weather_summary = f"Temp: {fctx.weather.temperature_c}°C, Humidity: {fctx.weather.humidity_pct}%, Rainfall: {fctx.weather.rainfall_mm}mm"
+        if not farm:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Farm {farm_id} not found",
+            )
+        fctx = await farm_context_service.get_farm_context(session, farm)
+        risk_ctx = fctx.risk_context
+        if fctx.weather:
+            weather_summary = f"Temp: {fctx.weather.temperature_c}°C, Humidity: {fctx.weather.humidity_pct}%, Rainfall: {fctx.weather.rainfall_mm}mm"
 
     # 2. Perform ML disease analysis
     try:

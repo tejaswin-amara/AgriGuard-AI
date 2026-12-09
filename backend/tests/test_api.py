@@ -4,6 +4,7 @@ os.environ["DATABASE_URL"] = "sqlite:///./test_agriguard.db"
 
 import io
 
+from app.core.config import settings
 from app.db.session import create_db_and_tables
 from app.main import app
 from fastapi.testclient import TestClient
@@ -38,6 +39,17 @@ def test_disease_route():
     assert "model_provenance" in data
 
 
+def test_disease_route_rejects_oversized_upload():
+    oversized = b"x" * (10 * 1024 * 1024 + 1)
+    response = client.post(
+        "/api/v1/disease/analyze",
+        data={"crop": "tomato"},
+        files={"file": ("large.jpg", oversized, "image/jpeg")},
+    )
+    assert response.status_code == 413
+    assert "10MB" in response.json()["detail"]
+
+
 def test_soil_route():
     response = client.post(
         "/api/v1/soil/advise",
@@ -65,6 +77,38 @@ def test_advisory_route():
     data = response.json()
     assert "recommendation" in data
     assert "citations" in data
+
+
+def test_invalid_farm_id_returns_404():
+    d_resp = client.post(
+        "/api/v1/disease/analyze",
+        data={"crop": "tomato", "farm_id": "999999"},
+        files={"file": ("leaf.jpg", valid_jpeg_bytes, "image/jpeg")},
+    )
+    assert d_resp.status_code == 404
+
+    s_resp = client.post(
+        "/api/v1/soil/advise",
+        json={
+            "nitrogen": 40,
+            "phosphorus": 30,
+            "potassium": 20,
+            "ph": 6.5,
+            "moisture": 25,
+            "farm_id": 999999,
+        },
+    )
+    assert s_resp.status_code == 404
+
+    a_resp = client.post(
+        "/api/v1/advisory/generate",
+        json={"source_reading_type": "general", "farm_id": 999999},
+    )
+    assert a_resp.status_code == 404
+
+
+def test_granite_default_model_id_is_granite_4():
+    assert settings.granite_model_id == "ibm/granite-4-h-small"
 
 
 def test_farm_and_context_routes():
@@ -135,3 +179,46 @@ def test_cors_headers_restricted():
         resp_disallowed.headers.get("access-control-allow-origin")
         != "http://malicious-domain.com"
     )
+
+
+def test_soil_and_advisory_handle_null_weather(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.schemas import RiskContextSchema
+    from app.services import farm_context as fc_mod
+
+    create_resp = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Null Weather Farm",
+            "location_query": "Nizamabad, Telangana",
+            "primary_crop": "Cotton",
+        },
+    )
+    assert create_resp.status_code == 201
+    farm_id = create_resp.json()["id"]
+
+    async def _fake_ctx(session, farm):
+        return SimpleNamespace(weather=None, risk_context=RiskContextSchema())
+
+    monkeypatch.setattr(fc_mod.farm_context_service, "get_farm_context", _fake_ctx)
+
+    s_resp = client.post(
+        "/api/v1/soil/advise",
+        json={
+            "nitrogen": 40,
+            "phosphorus": 30,
+            "potassium": 20,
+            "ph": 6.5,
+            "moisture": 25,
+            "farm_id": farm_id,
+        },
+    )
+    assert s_resp.status_code == 201
+    assert s_resp.json()["weather_summary"] is None
+
+    a_resp = client.post(
+        "/api/v1/advisory/generate",
+        json={"source_reading_type": "general", "farm_id": farm_id},
+    )
+    assert a_resp.status_code == 201

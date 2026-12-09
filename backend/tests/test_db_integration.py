@@ -1,6 +1,4 @@
 import pytest
-from sqlmodel import Session, create_engine, select
-
 from app.models import (
     AdvisoryRecord,
     ClimateSnapshot,
@@ -10,6 +8,7 @@ from app.models import (
     SoilReading,
     WeatherSnapshot,
 )
+from sqlmodel import Session, create_engine, select
 
 
 @pytest.fixture

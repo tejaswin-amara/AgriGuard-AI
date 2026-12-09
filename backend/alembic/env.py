@@ -17,6 +17,7 @@ if str(backend_dir) not in sys.path:
 # Import all models so SQLModel.metadata has all table definitions registered
 import app.models  # noqa: F401
 from app.core.config import settings
+from app.db.session import normalize_database_url
 
 config = context.config
 
@@ -24,7 +25,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Set database URL dynamically from app settings
-config.set_main_option("sqlalchemy.url", settings.database_url)
+database_url = normalize_database_url(settings.database_url)
+config.set_main_option("sqlalchemy.url", database_url)
 
 target_metadata = SQLModel.metadata
 
@@ -44,7 +46,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     configuration = config.get_section(config.config_ini_section, {})
-    configuration["sqlalchemy.url"] = settings.database_url
+    configuration["sqlalchemy.url"] = database_url
     connectable = engine_from_config(
         configuration,
         prefix="sqlalchemy.",

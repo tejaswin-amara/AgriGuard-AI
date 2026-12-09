@@ -47,11 +47,16 @@ async def generate_advisory(
             if soil.farm_id:
                 req.farm_id = soil.farm_id
 
-    if req.farm_id:
+    if req.farm_id is not None:
         farm = session.get(Farm, req.farm_id)
-        if farm:
-            fctx = await farm_context_service.get_farm_context(session, farm)
-            risk_ctx = fctx.risk_context
+        if not farm:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Farm {req.farm_id} not found",
+            )
+        fctx = await farm_context_service.get_farm_context(session, farm)
+        risk_ctx = fctx.risk_context
+        if fctx.weather:
             weather_summary = f"Temp: {fctx.weather.temperature_c}°C, Humidity: {fctx.weather.humidity_pct}%, Precip: {fctx.weather.rainfall_mm}mm"
 
     # Generate RAG & LLM grounded response

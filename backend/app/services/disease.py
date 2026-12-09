@@ -1,7 +1,6 @@
-from models.disease.inference import DiseaseInference
-
 from app.schemas import ModelProvenance, RiskContextSchema
 from app.services.rag import rag_service
+from models.disease.inference import DiseaseInference
 
 disease_inference = DiseaseInference()
 

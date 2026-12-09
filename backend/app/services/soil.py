@@ -1,7 +1,6 @@
-from models.soil.inference import SoilInference
-
 from app.schemas import ModelProvenance, RiskContextSchema, SoilAdviseRequest
 from app.services.rag import rag_service
+from models.soil.inference import SoilInference
 
 soil_inference = SoilInference()
 

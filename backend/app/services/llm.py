@@ -103,6 +103,6 @@ def get_llm_provider() -> LLMProvider:
             api_key=settings.watsonx_api_key,
             project_id=settings.watsonx_project_id,
             url=settings.watsonx_url,
-            model_id=settings.granite_model_id or "ibm/granite-13b-instruct-v2",
+            model_id=settings.granite_model_id,
         )
     return DemoProvider()

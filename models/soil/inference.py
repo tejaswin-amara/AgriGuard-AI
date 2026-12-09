@@ -1,7 +1,7 @@
 import os
-import pickle
 
 import numpy as np
+import xgboost as xgb
 
 
 class SoilInference:
@@ -10,10 +10,12 @@ class SoilInference:
         self.is_synthetic = True
         self.classes = ["Optimal", "High Risk (pH imbalance)", "Suboptimal (Stress)"]
 
-        model_path = os.path.join(os.path.dirname(__file__), "soil_model_synthetic.pkl")
+        model_path = os.path.join(
+            os.path.dirname(__file__), "soil_model_synthetic.json"
+        )
         if os.path.exists(model_path):
-            with open(model_path, "rb") as f:
-                self.model = pickle.load(f)
+            self.model = xgb.XGBClassifier()
+            self.model.load_model(model_path)
         else:
             self.model = None
 

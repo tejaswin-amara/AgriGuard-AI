@@ -6,12 +6,22 @@ from chromadb.utils import embedding_functions
 
 class AdvisoryRetriever:
     def __init__(self):
-        db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "vector_db")
-        self.client = chromadb.PersistentClient(path=db_path)
+        self._db_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)), "vector_db"
+        )
+        self.client = None
+        self.ef = None
+        self.collection = None
+        self._initialized = False
+
+    def _ensure_initialized(self) -> None:
+        if self._initialized:
+            return
+        self._initialized = True
+        self.client = chromadb.PersistentClient(path=self._db_path)
         self.ef = embedding_functions.SentenceTransformerEmbeddingFunction(
             model_name="all-MiniLM-L6-v2"
         )
-
         try:
             self.collection = self.client.get_collection(
                 "agri_advisory", embedding_function=self.ef
@@ -20,6 +30,7 @@ class AdvisoryRetriever:
             self.collection = None
 
     def retrieve(self, query: str, n_results: int = 2):
+        self._ensure_initialized()
         if not self.collection:
             return []
 

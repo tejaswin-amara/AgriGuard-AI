@@ -26,14 +26,14 @@ class Settings(BaseSettings):
 
     # Database — see docker-compose.yml for the local Postgres service.
     database_url: str = (
-        "postgresql://agriguard:agriguard_local_dev@localhost:5432/agriguard"
+        "postgresql+psycopg://agriguard:agriguard_local_dev@localhost:5432/agriguard"
     )
 
     # LLM provider for the RAG advisory layer — IBM watsonx.ai / Granite.
     watsonx_api_key: str = ""
     watsonx_project_id: str = ""
     watsonx_url: str = "https://us-south.ml.cloud.ibm.com"
-    granite_model_id: str = "ibm/granite-13b-instruct-v2"
+    granite_model_id: str = "ibm/granite-4-h-small"
 
 
 settings = Settings()
