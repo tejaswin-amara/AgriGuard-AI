@@ -74,7 +74,10 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
       });
     });
 
-    await page.goto("/farm");
+    await page.goto("/");
+    await page.getByRole("link", { name: "Farms", exact: true }).click();
+    await expect(page).toHaveURL(/\/farm/);
+
     await page
       .getByPlaceholder("e.g. Nizamabad Cotton Field")
       .fill(createdFarm.name);
@@ -124,7 +127,7 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
               title: "ICAR Soil Nutrient Management Guide",
               organization: "ICAR",
               url: "https://icar.org.in/soil-guide",
-              snippet: "Maintain balanced NPK ratios for cotton.",
+              content: "Maintain balanced NPK ratios for cotton.",
             },
           ],
           model_provenance: {
@@ -138,7 +141,10 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
       }),
     );
 
-    await page.goto("/soil");
+    await page.goto("/");
+    await page.getByRole("link", { name: "Soil Health", exact: true }).click();
+    await expect(page).toHaveURL(/\/soil/);
+
     await page
       .getByRole("button", { name: "Run Soil Health Analysis" })
       .click();
@@ -194,7 +200,7 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
               title: "Tomato Early Blight Field Guide",
               organization: "State Ag Extension",
               url: "https://example.org/tomato-blight",
-              snippet: "Remove lower infected leaves and apply copper spray.",
+              content: "Remove lower infected leaves and apply copper spray.",
             },
           ],
           model_provenance: {
@@ -208,7 +214,10 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
       });
     });
 
-    await page.goto("/disease");
+    await page.goto("/");
+    await page.getByRole("link", { name: "Crop Disease", exact: true }).click();
+    await expect(page).toHaveURL(/\/disease/);
+
     await page.locator('input[type="file"]').setInputFiles({
       name: "leaf.jpg",
       mimeType: "image/jpeg",

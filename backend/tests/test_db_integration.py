@@ -39,7 +39,9 @@ def test_normalize_database_url():
         normalize_database_url("postgresql+psycopg://user:pass@host:5432/agriguard")
         == "postgresql+psycopg://user:pass@host:5432/agriguard"
     )
-    assert normalize_database_url("sqlite:///./agriguard.db") == "sqlite:///./agriguard.db"
+    assert (
+        normalize_database_url("sqlite:///./agriguard.db") == "sqlite:///./agriguard.db"
+    )
 
 
 def test_alembic_upgrade_head_matches_sqlmodel_metadata(tmp_path, monkeypatch):
