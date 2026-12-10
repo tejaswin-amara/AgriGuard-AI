@@ -6,14 +6,13 @@
 
 ## Current implementation
 
-- Architecture definition: PyTorch MobileNetV2 in `model.py`.
 - Nominal classes: `Healthy`, `Leaf Blight`, `Rust`.
 - Active inference: `inference.py`.
-- Image validation: Pillow.
-- Trained weights: none loaded by the active inference path.
-- Output: deterministic `Leaf Blight` demo result with a fixed confidence field.
+- Image validation: Pillow (`JPEG`, `PNG`, and `WebP` decoding with empty/corrupt byte rejection).
+- Trained weights: none loaded by the active inference path (no PyTorch runtime dependency).
+- Output: deterministic `Leaf Blight` demo result with a fixed confidence field and explicit limitation notice.
 
-The current inference code intentionally does not run an untrained MobileNetV2 network. It validates the uploaded image and returns deterministic demo output so the API/UI flow is reproducible.
+The current inference path validates the uploaded image with Pillow and returns a deterministic demo result so the API/UI workflow is reproducible without unvalidated weights. See `DATA_AND_MODELS.md` for verified open-source Hugging Face upgrade candidates.
 
 ## Limitations
 

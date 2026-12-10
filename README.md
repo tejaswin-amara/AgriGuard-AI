@@ -65,7 +65,7 @@ The project is designed to make **context, provenance and limitations visible**�
 | **Soil analysis** | Accepts N, P, K, pH and moisture values and runs an XGBoost classifier when its generated model artifact exists. | Training uses 1,000 synthetic samples with heuristic labels. It is not laboratory- or field-validated. |
 | **Leaf-image demonstration** | Validates JPEG, PNG or WebP uploads and records a demonstration analysis. | Active inference returns a fixed demo result; no trained disease weights are loaded. |
 | **Advisory generation** | Retrieves passages from the local Markdown corpus, attaches citations and passes context to a local or optional IBM provider. | The corpus has eight demonstration documents. Retrieval is not a substitute for expert review. |
-| **Responsible AI / insights** | Provides UI surfaces for insights, advisory history, project details and responsible-AI context. | Provides UI surfaces for insights, advisory history (`/api/v1/advisories`), project details and responsible-AI context. |
+| **Responsible AI / insights** | Provides UI surfaces for insights, advisory history (`/api/v1/advisories`), project details and responsible-AI context. | Prototype governance surfaces; does not replace formal agronomic or regulatory review. |
 
 ## How it fits together
 
@@ -282,6 +282,46 @@ These limitations are part of the current implementation, not optional caveats. 
 ├── TECHNICAL-ARCHITECTURE.md
 └── README.md
 ```
+
+## Deployment & MVP Checklist
+
+### Fresh-boot runbook (Docker Compose)
+
+1. **Configure environment and start the stack:**
+   ```bash
+   cp .env.example .env
+   docker compose up --build -d
+   ```
+2. **Apply Alembic migrations** (optional — container lifespan runs `SQLModel.metadata.create_all`, while Alembic schema parity is verified in CI):
+   ```bash
+   docker compose exec backend alembic upgrade head
+   ```
+3. **Seed the local ChromaDB advisory index** (8 Markdown docs in `rag/corpus/`, idempotent `upsert`):
+   ```bash
+   docker compose exec backend python /app/rag/ingestion/ingest.py
+   ```
+4. **Generate and benchmark the synthetic soil model** (optional; inference uses a deterministic demo fallback if absent):
+   ```bash
+   docker compose exec backend python /app/models/soil/train.py
+   docker compose exec backend env PYTHONPATH=/app python /app/models/soil/evaluate.py
+   ```
+5. **Verify health endpoints** (unauthenticated even when `API_KEY` is set):
+   ```bash
+   curl -fsS http://localhost:8000/health
+   curl -fsS http://localhost:8000/api/v1/health
+   ```
+
+> **Enabling `API_KEY` in exposed environments:** Leave `API_KEY=` empty for local/Docker SPA usage (`frontend/src/services/api.ts` does not embed static secrets). Never bake a static API key into a public client bundle; when `API_KEY` is enabled for exposed deployments, require `X-API-Key` for server-to-server calls or inject it behind an authenticated server-side reverse proxy/gateway.
+
+### MVP vs. Production checklist
+
+| Area | Works today (Local / Docker MVP) | Required for public cloud production |
+| --- | --- | --- |
+| **Core API & DB** | FastAPI `/api/v1/*`, PostgreSQL 16, Alembic schema parity, Docker Compose healthchecks | Managed PostgreSQL with automated backups, non-default credentials, and startup migration gate |
+| **Security & Containers** | Opt-in `X-API-Key` (`hmac.compare_digest`), FastAPI + Nginx security headers, strict CORS, non-root `appuser` backend, `@sha256:` Docker & SHA-pinned CI | TLS termination, multi-user auth/RBAC, rate limiting, secret manager (e.g., Vault/Infisical) |
+| **ML & RAG** | Synthetic XGBoost soil model + `evaluate.py` benchmark, Pillow demo leaf validation, 8-doc ChromaDB RAG | Field-validated disease/soil weights, persistent vector DB volume/service, peer-reviewed corpus |
+| **Storage & Ops** | In-process provider cache, image metadata key recorded in DB | Durable object storage for uploaded images, Redis shared cache, centralized logs/metrics |
+| **Quality Gates** | `44` backend `pytest` tests, `10` Playwright E2E tests, Ruff, Biome, Gitleaks, Trivy | Staging soak tests, SLO alerting, and incident runbook drills |
 
 ## Quality checks
 
