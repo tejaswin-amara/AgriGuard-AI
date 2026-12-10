@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlmodel import select
 
 from app.api.deps import SessionDep
 from app.services.external.registry import provider_registry
@@ -28,7 +28,7 @@ async def health_check():
 @router.get("/ready", summary="Application & Database Readiness", tags=["Health"])
 async def readiness_check(session: SessionDep):
     try:
-        session.exec(text("SELECT 1")).first()
+        session.exec(select(1)).first()
     except Exception:
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
