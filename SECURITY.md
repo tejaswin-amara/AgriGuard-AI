@@ -48,7 +48,7 @@ The current application does **not** yet implement:
 
 The farm model currently stores resolved latitude/longitude because location is used to retrieve environmental context. Therefore documentation should not claim that the application collects “no precise GPS” data.
 
-Local Compose credentials are development defaults only and must not be reused in production.
+Local Compose credentials are development defaults only and must not be reused in production. No object-storage service is currently provisioned in Docker Compose.
 
 ## Secret handling
 
@@ -59,7 +59,6 @@ Never commit:
 - API keys (`API_KEY` / `AGRIGUARD_API_KEY`);
 - IBM watsonx.ai API keys;
 - database passwords;
-- MinIO credentials;
 - private tokens;
 - credential-bearing logs.
 

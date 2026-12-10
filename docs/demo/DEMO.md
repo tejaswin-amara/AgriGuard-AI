@@ -1,7 +1,7 @@
 # AgriGuard AI — Demo Guide
 
 > **Demo type:** local software prototype  
-> **Important:** Current disease inference is deterministic demo logic, soil inference is based on synthetic training data, and the RAG corpus is a three-document demo corpus.
+> **Important:** Current disease inference is deterministic Pillow demo logic, soil inference is based on synthetic training data (`is_field_validated: false`), and the RAG corpus is an eight-document demo corpus (`advisory_1.md`–`advisory_8.md`).
 
 ## 1. Start the backend
 
@@ -21,15 +21,19 @@ From the repository root:
 python rag/ingestion/ingest.py
 ```
 
-This creates a persistent ChromaDB collection under `rag/vector_db/` locally.
+This creates (or idempotently updates) a persistent ChromaDB collection under `rag/vector_db/` locally from the 8 Markdown documents in `rag/corpus/`.
 
-### Generate the synthetic soil model
+### Generate (and optionally evaluate) the synthetic soil model
 
 ```bash
 python models/soil/train.py
 ```
 
-This generates `models/soil/soil_model_synthetic.pkl`.
+This generates `models/soil/soil_model_synthetic.json` (XGBoost native JSON format). You can optionally run the synthetic evaluation harness:
+
+```bash
+python models/soil/evaluate.py
+```
 
 ### Run the API
 
@@ -37,6 +41,8 @@ This generates `models/soil/soil_model_synthetic.pkl`.
 cd backend
 DATABASE_URL=sqlite:///./demo.db PYTHONPATH=. uvicorn app.main:app --reload --port 8000
 ```
+
+Leave `API_KEY=""` (the default) for local browser demos so the frontend can call `/api/v1/*` without embedding static API keys in client code.
 
 Open:
 
@@ -53,9 +59,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the application on its normal development URL.
-
-> The frontend API client uses a relative `/api/v1` base path. The repository currently does not define a Vite development proxy, so a full local browser flow requires the frontend and API to be served behind a compatible same-origin/reverse-proxy setup or the frontend API configuration to be adapted for local development.
+Vite serves the application on its development URL and proxies `/api/v1` requests directly to `http://localhost:8000` (configured in `frontend/vite.config.ts`).
 
 ## 3. Demo path — Farm context
 
@@ -79,9 +83,9 @@ pH:         5.0
 Moisture:   25
 ```
 
-The current synthetic model is designed to classify this type of input as a high-risk/suboptimal category. The exact output depends on whether `soil_model_synthetic.pkl` has been generated.
+The current synthetic model is designed to classify this type of input as a high-risk/suboptimal category. The exact output depends on whether `models/soil/soil_model_synthetic.json` has been generated (otherwise the deterministic fallback is used).
 
-The response should visibly carry the synthetic/prototype limitation.
+The response visibly carries the synthetic/prototype limitation.
 
 ## 5. Demo path — Crop disease
 
@@ -90,7 +94,7 @@ The response should visibly carry the synthetic/prototype limitation.
 3. Upload a JPEG, PNG, or WebP image smaller than 10 MB.
 4. Submit the analysis.
 
-The current disease implementation validates the image and then returns a deterministic demo `Leaf Blight` result with a fixed demonstration confidence field. The image content does not drive a trained classifier.
+The current disease implementation validates the image with Pillow and returns a deterministic demo `Leaf Blight` result with a fixed demonstration confidence field. Image content does not drive a trained classifier.
 
 ## 6. Demo path — Grounded advisory
 
@@ -100,9 +104,9 @@ Advisories can be generated from:
 - soil analysis;
 - a general advisory query.
 
-The RAG layer retrieves passages from the local corpus and attaches citations. When nothing is retrieved, the service returns an insufficient-evidence response rather than inventing an advisory.
+The RAG layer retrieves passages from the 8-document local corpus and attaches citations. When nothing is retrieved, the service returns an insufficient-evidence response rather than inventing an advisory.
 
-IBM watsonx.ai / Granite is optional. Without valid `WATSONX_API_KEY` and `WATSONX_PROJECT_ID`, the local demo provider is used.
+IBM watsonx.ai / Granite 4 (`ibm/granite-4-h-small`) is optional. Without valid `WATSONX_API_KEY` and `WATSONX_PROJECT_ID`, the local deterministic demo provider is used.
 
 ## 7. Responsible-AI checks
 
@@ -118,13 +122,20 @@ Look for:
 
 ## 8. Docker Compose
 
-The repository also provides:
+The repository provides a 3-service local Compose topology (`db`, `backend`, `frontend`):
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose up --build -d
 ```
 
-Compose provisions PostgreSQL, MinIO, FastAPI, and the frontend container.
+Compose provisions PostgreSQL 16 (`db`), FastAPI running as non-root `appuser` (`backend`), and Nginx Alpine (`frontend`) with a built-in `/api/v1/` reverse proxy (`client_max_body_size 11m`) and HTTP security headers. There is no Redis or object-storage container in Compose.
 
-The Docker topology is useful for evaluating service composition, but the shipped frontend Nginx configuration currently does not provide an API reverse proxy to the backend. Treat this as a local infrastructure prototype rather than a production-ready deployment.
+After the stack is healthy, initialize the local RAG index (and optionally train the synthetic soil model):
+
+```bash
+docker compose exec backend python /app/rag/ingestion/ingest.py
+docker compose exec backend python /app/models/soil/train.py
+```
+
+Keep `API_KEY=""` (default) in `.env` for the local browser demo at `http://localhost`. Treat Docker Compose as a local MVP demonstration stack rather than a public cloud production deployment.
