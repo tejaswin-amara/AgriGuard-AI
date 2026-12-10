@@ -1,6 +1,6 @@
 # Model Card — Soil Health Classifier
 
-> **Status:** Synthetic-data prototype; not field validated.
+> **Status:** Synthetic-data prototype (`is_field_validated: false`); not field validated.
 
 ## Intended purpose
 
@@ -8,12 +8,13 @@ Demonstrate a tabular ML pipeline that accepts soil measurements, produces a cat
 
 ## Current implementation
 
-- Framework: XGBoost
+- Framework: XGBoost (native JSON serialization)
 - Training script: `models/soil/train.py`
+- Evaluation harness: `models/soil/evaluate.py` (`synthetic_prototype_benchmark`, `is_field_validated: false`)
 - Features: N, P, K, pH, moisture
 - Synthetic samples generated: 1,000
 - Training seed: 42
-- Model file generated locally: `models/soil/soil_model_synthetic.pkl`
+- Model file generated locally: `models/soil/soil_model_synthetic.json`
 - Inference version string: `xgboost-synthetic-v1`
 
 ## Synthetic labels
@@ -30,13 +31,13 @@ These labels are demonstrations of the software pipeline, not laboratory classif
 
 ## Evaluation
 
-No field or laboratory benchmark is available.
+`models/soil/evaluate.py` provides a deterministic holdout check (`synthetic_prototype_benchmark`, `is_field_validated: false`) to verify training and JSON serialization integrity on synthetic data.
 
-Model probabilities from XGBoost should not be presented as real-world confidence, agronomic certainty, or fertilizer-response probability.
+No field or laboratory benchmark is available. Model probabilities from XGBoost should not be presented as real-world confidence, agronomic certainty, or fertilizer-response probability.
 
 ## Missing-artifact behavior
 
-If the generated model file is absent, the current inference implementation returns a deterministic fallback result. That fallback is part of the prototype behavior and is not a model prediction.
+If `models/soil/soil_model_synthetic.json` is absent, the current inference implementation returns a deterministic fallback result. That fallback is part of the prototype behavior and is not a model prediction.
 
 ## Intended use
 

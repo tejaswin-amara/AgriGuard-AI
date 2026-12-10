@@ -10,19 +10,19 @@ The system currently uses three distinct data categories:
 
 | Data category | Current contents | Used by |
 |---|---|---|
-| Disease model data | No trained dataset is loaded by the active inference path | Disease demo |
-| Soil model data | 1,000 synthetic rows generated from heuristic rules by `models/soil/train.py` | XGBoost soil model |
-| Advisory knowledge | Three local Markdown demo documents in `rag/corpus/` | ChromaDB RAG |
+| Disease model data | No trained dataset is loaded by the active inference path | Disease demo (Pillow validation) |
+| Soil model data | 1,000 synthetic rows generated from heuristic rules by `models/soil/train.py` | XGBoost soil model (`soil_model_synthetic.json`) |
+| Advisory knowledge | Eight local Markdown demo documents in `rag/corpus/` (`advisory_1.md`–`advisory_8.md`) | ChromaDB RAG |
 
 ## 2. Disease model data
 
-The disease directory contains a MobileNetV2 architecture definition and deterministic inference code. The active inference path validates an uploaded image but does not run trained weights.
+The active disease inference path uses Pillow image validation (MIME type and 10 MB size checks) and returns a deterministic demo response without loading trained weights or a deep-learning runtime.
 
-The service-level provenance text mentions the PlantVillage public leaf dataset, but the current repository does not ship a PlantVillage-derived training pipeline or trained checkpoint. That provenance string should therefore not be interpreted as evidence that the deployed demo was trained or evaluated on PlantVillage.
+Any service-level dataset provenance text is illustrative context only; the current repository does not ship a field-trained leaf-disease checkpoint. See [DATA_AND_MODELS.md](../../DATA_AND_MODELS.md) for audited open-weight upgrade candidates.
 
 ## 3. Soil model data
 
-The soil training script generates 1,000 synthetic samples using:
+The soil training script (`models/soil/train.py`) generates 1,000 synthetic samples using:
 
 - Nitrogen: 10–150
 - Phosphorus: 5–80
@@ -30,17 +30,22 @@ The soil training script generates 1,000 synthetic samples using:
 - pH: 4.5–8.5
 - Moisture: 10–60
 
-Class labels are generated from heuristic thresholds. They are not laboratory labels and do not represent validated agronomic ground truth.
+Class labels are generated from heuristic thresholds. They are not laboratory labels and do not represent validated agronomic ground truth (`is_field_validated: false` in `models/soil/evaluate.py`).
 
 ## 4. Advisory corpus
 
-The current corpus contains three Markdown documents:
+The current corpus contains eight Markdown demo documents (`advisory_1.md`–`advisory_8.md`):
 
-- Leaf blight management
-- Soil pH management
-- Moisture stress mitigation
+- `advisory_1.md`: General Guidelines for Leaf Blight Management
+- `advisory_2.md`: Soil pH and Nutrient Availability
+- `advisory_3.md`: Basic Moisture Stress Mitigation
+- `advisory_4.md`: Cotton Bollworm IPM and Moisture Stress Management
+- `advisory_5.md`: Rice (Paddy) Blast Disease and Irrigation Management
+- `advisory_6.md`: Tomato Early and Late Blight Integrated Management
+- `advisory_7.md`: NPK Nutrient Deficiency and Soil Remediation Guidelines
+- `advisory_8.md`: Heat Stress and High VPD Mitigation in Field Crops
 
-Each document has simple front matter with title, organization, date, and identifier metadata. The ingestion script currently stores one chunk per document.
+Each document includes front matter with title, organization, date, and identifier metadata, and `rag/ingestion/ingest.py` upserts them idempotently into ChromaDB.
 
 The corpus is a demonstration knowledge base. It should not be described as a verified ICAR, state-department, or national agricultural evidence base.
 
@@ -57,10 +62,10 @@ The current data has major limitations:
 - no field validation for disease inference;
 - no real-world soil labels;
 - synthetic class boundaries;
-- very small RAG corpus;
+- small demonstration RAG corpus (8 documents);
 - no demonstrated geographic or crop coverage;
 - no measured model generalization;
-- no independently verified clinical/agronomic outcome data.
+- no independently verified agronomic outcome data.
 
 ## 7. Before production use
 
@@ -75,4 +80,3 @@ A production dataset program would need:
 7. versioned dataset manifests;
 8. reproducible model-training records;
 9. dataset and model bias assessment.
-
