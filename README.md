@@ -311,14 +311,29 @@ These limitations are part of the current implementation, not optional caveats. 
    curl -fsS http://localhost:8000/api/v1/health
    ```
 
-> **Enabling `API_KEY` in exposed environments:** Leave `API_KEY=` empty for local/Docker SPA usage (`frontend/src/services/api.ts` does not embed static secrets). Never bake a static API key into a public client bundle; when `API_KEY` is enabled for exposed deployments, require `X-API-Key` for server-to-server calls or inject it behind an authenticated server-side reverse proxy/gateway.
+6. **Production migration gate (`AUTO_CREATE_TABLES=false`):** Set `AUTO_CREATE_TABLES=false` in exposed deployments and run `alembic upgrade head` before starting `uvicorn`:
+   ```bash
+   alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000
+   ```
+
+> **Optional cloud & security toggles:**
+> - **`API_KEY` & `RATE_LIMIT_PER_MINUTE`:** Leave `API_KEY=` empty and `RATE_LIMIT_PER_MINUTE=0` for local/Docker SPA usage (`frontend/src/services/api.ts` does not embed static secrets). In exposed deployments, set `API_KEY` (sent via `X-API-Key` from server-to-server callers or an authenticated proxy) and `RATE_LIMIT_PER_MINUTE=60` (sliding-window `429` + `Retry-After` on `/api/v1/*`, exempting `/health` and `/api/v1/health`).
+> - **`HF_API_TOKEN` & `HF_DISEASE_MODEL_ID`:** Leave `HF_API_TOKEN=` empty for the deterministic local Pillow demo. Set `HF_API_TOKEN` to enable opt-in crop-disease classification via `https://router.huggingface.co/hf-inference/models/<HF_DISEASE_MODEL_ID>` (default `wambugu71/crop_leaf_diseases_vit`, MIT; falls back cleanly to demo mode on timeout/`503`).
+
+### Cloud MVP deployment blueprint (reference)
+
+For a lightweight Cloud MVP deployment without committing cloud secrets:
+
+- **Database:** Managed PostgreSQL (e.g., Supabase Postgres) initialized with `AUTO_CREATE_TABLES=false` and `alembic upgrade head`.
+- **Backend:** FastAPI container (`backend/Dockerfile`, non-root `appuser`) hosted on a container runtime with `API_KEY`, `RATE_LIMIT_PER_MINUTE=60`, and optional `HF_API_TOKEN` / `WATSONX_*` injected via secrets.
+- **Frontend & API Proxy:** Vite SPA deployed on **Cloudflare Workers Static Assets** (`wrangler.jsonc` with `"assets": { "directory": "./dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] }`), where the Worker script proxies `/api/*` requests to the backend origin and injects any server-side `X-API-Key` without exposing secrets in the browser bundle.
 
 ### MVP vs. Production checklist
 
 | Area | Works today (Local / Docker MVP) | Required for public cloud production |
 | --- | --- | --- |
 | **Core API & DB** | FastAPI `/api/v1/*`, PostgreSQL 16, Alembic schema parity, Docker Compose healthchecks | Managed PostgreSQL with automated backups, non-default credentials, and startup migration gate |
-| **Security & Containers** | Opt-in `X-API-Key` (`hmac.compare_digest`), FastAPI + Nginx security headers, strict CORS, non-root `appuser` backend, `@sha256:` Docker & SHA-pinned CI | TLS termination, multi-user auth/RBAC, rate limiting, secret manager (e.g., Vault/Infisical) |
+| **Security & Containers** | Opt-in `X-API-Key` (`hmac.compare_digest`), configurable per-IP rate limiting (`RATE_LIMIT_PER_MINUTE`), `AUTO_CREATE_TABLES` toggle, FastAPI + Nginx security headers, strict CORS, non-root `appuser` | TLS termination, multi-user auth/RBAC, Redis-backed distributed rate limiting, secret manager (e.g., Vault/Infisical) |
 | **ML & RAG** | Synthetic XGBoost soil model + `evaluate.py` benchmark, Pillow demo leaf validation, 8-doc ChromaDB RAG | Field-validated disease/soil weights, persistent vector DB volume/service, peer-reviewed corpus |
 | **Storage & Ops** | In-process provider cache, image metadata key recorded in DB | Durable object storage for uploaded images, Redis shared cache, centralized logs/metrics |
 | **Quality Gates** | `44` backend `pytest` tests, `10` Playwright E2E tests, Ruff, Biome, Gitleaks, Trivy | Staging soak tests, SLO alerting, and incident runbook drills |

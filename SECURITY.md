@@ -25,6 +25,7 @@ Do not include real credentials in a report.
 The repository currently includes:
 
 - opt-in `X-API-Key` authentication (`API_KEY` / `AGRIGUARD_API_KEY`, constant-time `hmac.compare_digest` verification) on `/api/v1/*` routes (excluding `/health` and `/api/v1/health`), disabled by default (`API_KEY=""`) for local development;
+- configurable per-IP sliding-window rate limiting (`RATE_LIMIT_PER_MINUTE`, disabled by default at `0` for local dev/CI; returns `429` with `Retry-After` and `X-RateLimit-*` headers when enabled, exempting `/health` and `/api/v1/health`);
 - HTTP security response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Cache-Control: no-store` on `/api/v1/*` responses) in FastAPI and Nginx;
 - explicit default CORS origins with wildcard (`*`) rejection when `allow_credentials=True`;
 - non-root backend container execution (`appuser`) and Docker Compose healthchecks;
@@ -40,7 +41,7 @@ The repository currently includes:
 The current application does **not** yet implement:
 
 - multi-user accounts, sessions, or role-based authorization (auth is a single shared opt-in API key);
-- rate limiting;
+- distributed/Redis-backed rate limiting across multiple backend replicas;
 - production secret-manager integration;
 - upload malware/content scanning;
 - comprehensive audit logging;
@@ -57,6 +58,7 @@ Use `.env` for local development and keep it untracked.
 Never commit:
 
 - API keys (`API_KEY` / `AGRIGUARD_API_KEY`);
+- Hugging Face tokens (`HF_API_TOKEN`);
 - IBM watsonx.ai API keys;
 - database passwords;
 - private tokens;

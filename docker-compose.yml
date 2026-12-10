@@ -22,6 +22,10 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://agriguard:agriguard_local_dev@db:5432/agriguard
       API_KEY: ${API_KEY:-}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-0}
+      AUTO_CREATE_TABLES: ${AUTO_CREATE_TABLES:-true}
+      HF_API_TOKEN: ${HF_API_TOKEN:-}
+      HF_DISEASE_MODEL_ID: ${HF_DISEASE_MODEL_ID:-wambugu71/crop_leaf_diseases_vit}
       WATSONX_API_KEY: ${WATSONX_API_KEY:-}
       WATSONX_PROJECT_ID: ${WATSONX_PROJECT_ID:-}
       WATSONX_URL: ${WATSONX_URL:-https://us-south.ml.cloud.ibm.com}
