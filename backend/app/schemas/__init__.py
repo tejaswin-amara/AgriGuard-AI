@@ -88,6 +88,11 @@ class FarmContextResponse(BaseModel):
     freshness: dict[str, str] = Field(default_factory=dict)
 
 
+class DiseasePredictionItem(BaseModel):
+    label: str
+    score: float
+
+
 class DiseaseAnalyzeResponse(BaseModel):
     id: int
     crop: str
@@ -101,6 +106,8 @@ class DiseaseAnalyzeResponse(BaseModel):
     weather_summary: str | None = None
     citations: list[Citation] = Field(default_factory=list)
     model_provenance: ModelProvenance
+    top_predictions: list[DiseasePredictionItem] = Field(default_factory=list)
+    is_fallback: bool = False
 
 
 class SoilAdviseRequest(BaseModel):

@@ -1,6 +1,6 @@
 # Data and Model Artifacts
 
-> **Current-state reference:** 2026-12-09
+> **Current-state reference:** 2026-12-10
 
 This repository keeps model source, training/evaluation code, and the small advisory corpus in Git. Generated model files and vector indexes are rebuildable local state.
 
@@ -46,23 +46,21 @@ The artifact is ignored by version control and can be regenerated from the scrip
 
 The active implementation is `models/disease/inference.py`.
 
-- It validates that the uploaded bytes can be opened as a readable JPEG, PNG, or WebP image.
-- It does not load trained weights or execute a trained classifier.
-- It returns a deterministic demonstration class and fixed confidence value.
-- The result is explicitly marked as demo output and is not a field diagnosis.
+- **Step 1 (always):** Pillow validates that the uploaded bytes can be opened as a readable JPEG, PNG, or WebP image.
+- **Default local mode (`HF_API_TOKEN=""`):** Returns a deterministic demonstration class (`Leaf Blight`) and fixed confidence value (`0.85`) with zero outbound HTTP calls.
+- **Opt-in Hugging Face Inference mode (`HF_API_TOKEN` set):** Sends raw image bytes over `httpx` to `https://router.huggingface.co/hf-inference/models/<HF_DISEASE_MODEL_ID>` (default `wambugu71/crop_leaf_diseases_vit`, configurable via `HF_DISEASE_MODEL_ID` and `HF_INFERENCE_TIMEOUT_S`). Returns top-3 predictions, sets `is_demo=False`, and marks `model_provenance.inference_mode="huggingface-inference"` (`field_validated=False`).
+- **Fallback behavior:** On timeout, `503` model-loading responses, or malformed responses, inference falls back cleanly to the deterministic Pillow demo with `is_fallback=True` and explicit fallback provenance—never disguising fallback output as live HF inference.
 
-Do not infer that dataset names or model architecture references in provenance metadata mean a trained checkpoint is active.
+Neither the local demo nor the Hugging Face research models are field-validated clinical/agronomic diagnoses.
 
-### Verified Hugging Face upgrade candidates (not currently loaded)
+### Verified Hugging Face upgrade candidates
 
-When transitioning from demo mode to real-weights inference, evaluate these open-source models under local validation before deployment:
-
-| Repository ID | Architecture | Task | License | Notes |
-| --- | --- | --- | --- | --- |
-| [`wambugu71/crop_leaf_diseases_vit`](https://huggingface.co/wambugu71/crop_leaf_diseases_vit) | `ViTForImageClassification` (5.5M params) | Image classification | MIT | Lightweight ViT-Tiny fine-tuned for corn, potato, rice, and wheat leaf diseases. |
-| [`cvmil/dinov2-base_rice-leaf-disease-augmented_fft`](https://huggingface.co/cvmil/dinov2-base_rice-leaf-disease-augmented_fft) | `Dinov2ForImageClassification` (86.6M params) | Image classification | Apache-2.0 | DINOv2-base fine-tuned for rice leaf disease classification. |
-| [`JK-TK/PlantDiseaseDetection`](https://huggingface.co/JK-TK/PlantDiseaseDetection) | YOLOv11x (57M params) | Object detection | MIT | Trained on 23,689 lab + field images across 116 disease classes; supports ONNX/TFLite export. |
-| [`linkanjarad/mobilenet_v2_1.0_224-plant-disease-identification`](https://huggingface.co/linkanjarad/mobilenet_v2_1.0_224-plant-disease-identification) | `MobileNetV2ForImageClassification` | Image classification | `other` (review card) | Fine-tuned on PlantVillage; verify dataset/model license terms before production use. |
+| Repository ID | Architecture | Task | License | Labels / Inference Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| [`wambugu71/crop_leaf_diseases_vit`](https://huggingface.co/wambugu71/crop_leaf_diseases_vit) | `ViTForImageClassification` (5.5M params) | Image classification | MIT | 13 classes (Corn, Potato, Rice, Wheat + `Invalid`); `endpoints_compatible` | Default `HF_DISEASE_MODEL_ID`; fine-tuned ViT-Tiny. |
+| [`linkanjarad/mobilenet_v2_1.0_224-plant-disease-identification`](https://huggingface.co/linkanjarad/mobilenet_v2_1.0_224-plant-disease-identification) | `MobileNetV2ForImageClassification` | Image classification | `other` (review card) | 38 PlantVillage classes; `hf-inference` live serverless | Verify dataset/model license terms before production use. |
+| [`cvmil/dinov2-base_rice-leaf-disease-augmented_fft`](https://huggingface.co/cvmil/dinov2-base_rice-leaf-disease-augmented_fft) | `Dinov2ForImageClassification` (86.6M params) | Image classification | Apache-2.0 | Rice leaf diseases | Specialist rice-crop candidate. |
+| [`JK-TK/PlantDiseaseDetection`](https://huggingface.co/JK-TK/PlantDiseaseDetection) | YOLOv11x (57M params) | Object detection | MIT | 116 classes (23,689 lab + field images) | Supports ONNX/TFLite export for self-hosted inference. |
 
 ## Advisory corpus and retrieval index
 

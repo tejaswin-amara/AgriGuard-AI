@@ -24,4 +24,6 @@ ENV PYTHONPATH=/app
 
 USER appuser
 
+# For production deployments, run `alembic upgrade head` as a pre-start release step
+# and start with `AUTO_CREATE_TABLES=false`.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

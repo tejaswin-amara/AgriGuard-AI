@@ -24,6 +24,12 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("AGRIGUARD_API_KEY", "API_KEY"),
     )
 
+    # Optional in-memory sliding-window rate limit per client IP (0 = disabled)
+    rate_limit_per_minute: int = Field(default=0, ge=0)
+
+    # Set AUTO_CREATE_TABLES=false in production and run `alembic upgrade head` first
+    auto_create_tables: bool = True
+
     # CORS Allowed Origins
     cors_origins: list[str] = [
         "http://localhost",
@@ -39,6 +45,11 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+psycopg://agriguard:agriguard_local_dev@localhost:5432/agriguard"
     )
+
+    # Optional Hugging Face Inference API for crop-disease image classification
+    hf_api_token: str = ""
+    hf_disease_model_id: str = "wambugu71/crop_leaf_diseases_vit"
+    hf_inference_timeout_s: float = Field(default=15.0, gt=0)
 
     # LLM provider for the RAG advisory layer — IBM watsonx.ai / Granite.
     watsonx_api_key: str = ""

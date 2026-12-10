@@ -88,6 +88,7 @@ async def analyze_disease(
             crop=crop,
             risk_context=risk_ctx,
             weather_summary=weather_summary,
+            content_type=upload_file.content_type.lower(),
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -124,4 +125,6 @@ async def analyze_disease(
         weather_summary=weather_summary,
         citations=analysis_result["citations"],
         model_provenance=analysis_result["model_provenance"],
+        top_predictions=analysis_result["top_predictions"],
+        is_fallback=analysis_result["is_fallback"],
     )
