@@ -17,7 +17,7 @@ RUN groupadd --system appuser \
 COPY --chown=appuser:appuser backend /app/backend
 COPY --chown=appuser:appuser models /app/models
 COPY --chown=appuser:appuser rag /app/rag
-RUN chown appuser:appuser /app
+RUN mkdir -p /app/rag/vector_db && chown -R appuser:appuser /app/rag/vector_db /app
 
 WORKDIR /app/backend
 ENV PYTHONPATH=/app

@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agriguard-ai-web",
+  "compatibility_date": "2026-12-10",
+  "main": "./worker.ts",
+  "assets": {
+    "directory": "../../frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "BACKEND_ORIGIN": "https://api.example.com"
+  }
+}
