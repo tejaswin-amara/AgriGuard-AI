@@ -215,6 +215,11 @@ export interface FarmContextResponse {
   freshness: Record<string, string>;
 }
 
+export interface DiseasePredictionItem {
+  label: string;
+  score: number;
+}
+
 export interface DiseaseAnalyzeResponse {
   id: number;
   crop: string;
@@ -222,6 +227,8 @@ export interface DiseaseAnalyzeResponse {
   confidence?: number;
   model_version: string;
   is_demo: boolean;
+  is_fallback?: boolean;
+  top_predictions?: DiseasePredictionItem[];
   limitation: string;
   farm_id?: number;
   risk_context?: RiskContext;

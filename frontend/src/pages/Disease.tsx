@@ -4,6 +4,32 @@ import { RiskCard } from "../components/RiskCard";
 import { diseaseService, farmService } from "../services/api";
 import type { DiseaseAnalyzeResponse, Farm } from "../types";
 
+function getProvenanceBadge(result: DiseaseAnalyzeResponse): {
+  label: string;
+  classes: string;
+  sublabel?: string;
+} {
+  if (result.model_provenance.inference_mode === "huggingface-inference") {
+    return {
+      label: "HUGGING FACE INFERENCE",
+      classes: "bg-emerald-100 text-emerald-900",
+      sublabel: "Not field-validated",
+    };
+  }
+  if (result.is_fallback) {
+    return {
+      label: "DEMO FALLBACK",
+      classes: "bg-amber-100 text-amber-900",
+      sublabel: "Not field-validated",
+    };
+  }
+  return {
+    label: "LOCAL DEMO",
+    classes: "bg-blue-100 text-blue-900",
+    sublabel: "Deterministic demo output",
+  };
+}
+
 export const Disease: React.FC = () => {
   const [farms, setFarms] = useState<Farm[]>([]);
   const [selectedFarmId, setSelectedFarmId] = useState<number | undefined>(
@@ -59,6 +85,8 @@ export const Disease: React.FC = () => {
     }
   };
 
+  const badge = result ? getProvenanceBadge(result) : null;
+
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
@@ -66,9 +94,9 @@ export const Disease: React.FC = () => {
           Crop Leaf Disease Inference
         </h1>
         <p className="text-xs text-gray-600 mt-1">
-          Upload a crop leaf image for deterministic demo validation (no trained
-          weights loaded), environmental fungal pressure assessment, and
-          grounded RAG advisory retrieval.
+          Upload a crop leaf image for leaf-disease inference (opt-in Hugging
+          Face ViT or deterministic local demo), environmental fungal pressure
+          assessment, and grounded RAG advisory retrieval.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -161,15 +189,18 @@ export const Disease: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold">
+        <div
+          role="alert"
+          className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold"
+        >
           {error}
         </div>
       )}
 
-      {result && (
+      {result && badge && (
         <div className="space-y-6">
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-            <div className="flex justify-between items-start border-b pb-3">
+            <div className="flex justify-between items-start border-b pb-3 gap-4">
               <div>
                 <div className="text-xs uppercase font-bold text-gray-400">
                   Predicted Disease / Health Status
@@ -179,10 +210,17 @@ export const Disease: React.FC = () => {
                 </h2>
               </div>
               <div className="text-right">
-                <span className="bg-blue-100 text-blue-900 text-xs font-bold px-2.5 py-1 rounded">
-                  DEMO MODEL
+                <span
+                  className={`${badge.classes} text-xs font-bold px-2.5 py-1 rounded inline-block`}
+                >
+                  {badge.label}
                 </span>
-                <div className="text-[11px] text-gray-500 mt-1">
+                {badge.sublabel && (
+                  <div className="text-[11px] font-semibold text-amber-800 mt-1">
+                    {badge.sublabel}
+                  </div>
+                )}
+                <div className="text-[11px] text-gray-500 mt-0.5">
                   Confidence:{" "}
                   {result.confidence != null
                     ? `${(result.confidence * 100).toFixed(0)}%`
@@ -191,11 +229,38 @@ export const Disease: React.FC = () => {
               </div>
             </div>
 
+            {result.top_predictions && result.top_predictions.length > 0 && (
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+                <div className="text-xs font-semibold uppercase text-gray-600">
+                  Top Predictions
+                </div>
+                <div className="space-y-2">
+                  {result.top_predictions.map((pred) => {
+                    const pct = Math.max(0, Math.min(100, pred.score * 100));
+                    return (
+                      <div key={pred.label} className="space-y-1">
+                        <div className="flex justify-between text-xs text-gray-700 font-medium">
+                          <span>{pred.label}</span>
+                          <span>{pct.toFixed(1)}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-1.5">
+                          <div
+                            className="bg-emerald-600 h-1.5 rounded-full"
+                            style={{ width: `${pct.toFixed(1)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <p className="text-xs text-amber-800 bg-amber-50 p-3 rounded-lg border border-amber-200">
               ⚠️ {result.limitation}
             </p>
 
-            <div className="text-xs text-gray-500 font-mono flex gap-4">
+            <div className="text-xs text-gray-500 font-mono flex flex-wrap gap-4">
               <span>Model: {result.model_provenance.model_name}</span>
               <span>Version: {result.model_provenance.model_version}</span>
             </div>

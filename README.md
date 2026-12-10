@@ -213,6 +213,7 @@ The API prefix is `/api/v1`. Swagger UI at `/docs` is the live, authoritative AP
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | Application and provider health |
+| `GET` | `/api/v1/ready` | Database connectivity and RAG index readiness (`/ready` also exposed) |
 | `GET`, `POST` | `/api/v1/farms` | List and create farm profiles |
 | `GET` | `/api/v1/advisories`, `/api/v1/advisories/{id}` | List and inspect advisory history |
 | `GET` | `/api/v1/farms/{farm_id}` | Retrieve a farm |
@@ -277,7 +278,9 @@ These limitations are part of the current implementation, not optional caveats. 
 │   ├── demo/                 # Demonstration walkthrough
 │   ├── model-card/           # Model limitations and provenance
 │   └── runbooks/             # Operational procedures
+├── deploy/cloudflare/        # Workers Static Assets + /api/* X-API-Key proxy blueprint
 ├── docker-compose.yml
+├── docker-compose.prod.yml   # Production overlay (Alembic gate + rate limiting)
 ├── DATA_AND_MODELS.md
 ├── TECHNICAL-ARCHITECTURE.md
 └── README.md
@@ -309,9 +312,10 @@ These limitations are part of the current implementation, not optional caveats. 
    ```bash
    curl -fsS http://localhost:8000/health
    curl -fsS http://localhost:8000/api/v1/health
+   curl -fsS http://localhost:8000/api/v1/ready
    ```
 
-6. **Production migration gate (`AUTO_CREATE_TABLES=false`):** Set `AUTO_CREATE_TABLES=false` in exposed deployments and run `alembic upgrade head` before starting `uvicorn`:
+6. **Production migration gate (`AUTO_CREATE_TABLES=false`):** Set `AUTO_CREATE_TABLES=false` in exposed deployments and run `alembic upgrade head` before starting `uvicorn` (or use `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d`):
    ```bash
    alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000
    ```
@@ -326,7 +330,7 @@ For a lightweight Cloud MVP deployment without committing cloud secrets:
 
 - **Database:** Managed PostgreSQL (e.g., Supabase Postgres) initialized with `AUTO_CREATE_TABLES=false` and `alembic upgrade head`.
 - **Backend:** FastAPI container (`backend/Dockerfile`, non-root `appuser`) hosted on a container runtime with `API_KEY`, `RATE_LIMIT_PER_MINUTE=60`, and optional `HF_API_TOKEN` / `WATSONX_*` injected via secrets.
-- **Frontend & API Proxy:** Vite SPA deployed on **Cloudflare Workers Static Assets** (`wrangler.jsonc` with `"assets": { "directory": "./dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] }`), where the Worker script proxies `/api/*` requests to the backend origin and injects any server-side `X-API-Key` without exposing secrets in the browser bundle.
+- **Frontend & API Proxy:** Reference blueprint in `deploy/cloudflare/` (`wrangler.jsonc`, `worker.ts`, `README.md`) deploying the Vite SPA on **Cloudflare Workers Static Assets** (`not_found_handling: "single-page-application"`, `run_worker_first: ["/api/*"]`) while injecting `X-API-Key` server-side.
 
 ### MVP vs. Production checklist
 
@@ -334,9 +338,9 @@ For a lightweight Cloud MVP deployment without committing cloud secrets:
 | --- | --- | --- |
 | **Core API & DB** | FastAPI `/api/v1/*`, PostgreSQL 16, Alembic schema parity, Docker Compose healthchecks | Managed PostgreSQL with automated backups, non-default credentials, and startup migration gate |
 | **Security & Containers** | Opt-in `X-API-Key` (`hmac.compare_digest`), configurable per-IP rate limiting (`RATE_LIMIT_PER_MINUTE`), `AUTO_CREATE_TABLES` toggle, FastAPI + Nginx security headers, strict CORS, non-root `appuser` | TLS termination, multi-user auth/RBAC, Redis-backed distributed rate limiting, secret manager (e.g., Vault/Infisical) |
-| **ML & RAG** | Synthetic XGBoost soil model + `evaluate.py` benchmark, Pillow demo leaf validation, 8-doc ChromaDB RAG | Field-validated disease/soil weights, persistent vector DB volume/service, peer-reviewed corpus |
+| **ML & RAG** | Synthetic XGBoost soil model + `evaluate.py` benchmark, opt-in HF ViT / demo leaf inference, 8-doc ChromaDB RAG on persistent `rag_data` volume | Field-validated disease/soil weights, external managed vector service, peer-reviewed corpus |
 | **Storage & Ops** | In-process provider cache, image metadata key recorded in DB | Durable object storage for uploaded images, Redis shared cache, centralized logs/metrics |
-| **Quality Gates** | `44` backend `pytest` tests, `10` Playwright E2E tests, Ruff, Biome, Gitleaks, Trivy | Staging soak tests, SLO alerting, and incident runbook drills |
+| **Quality Gates** | `54` backend `pytest` tests, `12` Playwright E2E tests, Ruff, Biome, Gitleaks, Trivy | Staging soak tests, SLO alerting, and incident runbook drills |
 
 ## Quality checks
 

@@ -27,6 +27,25 @@ export const apiClient = axios.create({
   timeout: 15000,
 });
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 429) {
+      const retryHeader = error.response.headers?.["retry-after"];
+      const retrySeconds =
+        typeof retryHeader === "string" || typeof retryHeader === "number"
+          ? Number.parseInt(String(retryHeader), 10)
+          : Number.NaN;
+      const waitNotice =
+        Number.isFinite(retrySeconds) && retrySeconds > 0
+          ? ` Please wait ${retrySeconds} seconds and try again.`
+          : " Please wait a moment and try again.";
+      return Promise.reject(new Error(`Rate limit exceeded.${waitNotice}`));
+    }
+    return Promise.reject(error);
+  },
+);
+
 export const farmService = {
   async createFarm(input: FarmCreateInput): Promise<Farm> {
     const res = await apiClient.post<Farm>("/farms", input);

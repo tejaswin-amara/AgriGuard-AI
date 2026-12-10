@@ -245,6 +245,101 @@ test.describe("AgriGuard AI E2E Critical Journeys", () => {
     ).toBeVisible();
   });
 
+  test("renders Hugging Face top-3 predictions and non-field-validated notice", async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/disease/analyze", (route) =>
+      route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: 23,
+          crop: "Corn",
+          predicted_class: "Corn___Common_Rust",
+          confidence: 0.9123,
+          model_version: "wambugu71/crop_leaf_diseases_vit",
+          is_demo: false,
+          is_fallback: false,
+          top_predictions: [
+            { label: "Corn___Common_Rust", score: 0.9123 },
+            { label: "Corn___Gray_Leaf_Spot", score: 0.0612 },
+            { label: "Corn___Healthy", score: 0.0211 },
+          ],
+          limitation:
+            "Not a field-validated agricultural diagnosis. Verify with a local agronomist.",
+          farm_id: null,
+          risk_context: null,
+          weather_summary: null,
+          citations: [],
+          model_provenance: {
+            model_name: "wambugu71/crop_leaf_diseases_vit",
+            model_version: "wambugu71/crop_leaf_diseases_vit",
+            inference_mode: "huggingface-inference",
+            training_data: "Hugging Face Hub",
+            field_validated: false,
+            limitation: "Not a field-validated agricultural diagnosis.",
+          },
+        }),
+      }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("link", { name: "Crop Disease", exact: true }).click();
+    await expect(page).toHaveURL(/\/disease/);
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "corn_leaf.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from("fake-jpeg-bytes"),
+    });
+
+    await page.getByRole("button", { name: "Analyze Crop Disease" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Corn___Common_Rust" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("HUGGING FACE INFERENCE", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Not field-validated", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Top Predictions")).toBeVisible();
+    await expect(page.getByText("Corn___Gray_Leaf_Spot")).toBeVisible();
+    await expect(page.getByText("Corn___Healthy")).toBeVisible();
+  });
+
+  test("displays rate-limit 429 message cleanly on disease analysis", async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/disease/analyze", (route) =>
+      route.fulfill({
+        status: 429,
+        headers: {
+          "Retry-After": "30",
+        },
+        contentType: "application/json",
+        body: JSON.stringify({
+          detail: "Rate limit exceeded. Try again later.",
+        }),
+      }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("link", { name: "Crop Disease", exact: true }).click();
+    await expect(page).toHaveURL(/\/disease/);
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "leaf.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from("fake-jpeg-bytes"),
+    });
+
+    await page.getByRole("button", { name: "Analyze Crop Disease" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      /Rate limit exceeded.*30 seconds/i,
+    );
+  });
+
   test("can switch language in header without page errors", async ({
     page,
   }) => {
