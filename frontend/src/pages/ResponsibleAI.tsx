@@ -44,10 +44,11 @@ export const ResponsibleAI: React.FC = () => {
               3. Model Limitations Transparency
             </h3>
             <p className="text-xs text-slate-600">
-              The crop disease model (MobileNet) and soil model (XGBoost) are
-              prototype models trained on public/synthetic datasets. They are
-              explicitly labeled as non-field-validated decision-support
-              prototypes rather than certified laboratory diagnostics.
+              The crop disease path is a deterministic Pillow image-validation
+              demo (no trained weights loaded), and the soil model (XGBoost) is
+              trained on synthetic, rule-labelled data. Both are explicitly
+              labeled as non-field-validated prototypes rather than certified
+              laboratory diagnostics.
             </p>
           </div>
 

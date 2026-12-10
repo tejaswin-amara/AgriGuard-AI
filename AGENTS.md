@@ -13,25 +13,26 @@ Primary repository: `tejaswin-amara/AgriGuard-AI`
 ### Frontend
 - React 19, TypeScript 6, Vite 8, React Router 7
 - Axios, Tailwind CSS 4, i18next / react-i18next
-- Biome and Playwright
+- Biome and Playwright (10 E2E tests)
 
 ### Backend
 - Python 3.12, FastAPI, Uvicorn
-- Pydantic Settings, SQLModel, PostgreSQL 16
-- Ruff and Pytest
+- Pydantic Settings, SQLModel, Alembic, PostgreSQL 16
+- Ruff and Pytest (44 backend tests)
 
 ### ML and retrieval
-- XGBoost soil classifier trained on synthetic, heuristic-generated samples
-- Deterministic disease demo inference; no trained weights are loaded
-- ChromaDB with sentence-transformer embeddings
-- Three Markdown demo corpus documents
+- XGBoost soil classifier trained on synthetic, heuristic-generated samples (`models/soil/soil_model_synthetic.json`) with deterministic numpy-only benchmark (`models/soil/evaluate.py`)
+- Deterministic disease demo inference (`Pillow` image validation); no trained weights are loaded
+- ChromaDB with sentence-transformer embeddings (`all-MiniLM-L6-v2`)
+- Eight Markdown demo corpus documents (`rag/corpus/advisory_1.md`–`advisory_8.md`)
 - Local deterministic advisory provider by default
-- Optional IBM watsonx.ai / Granite provider
+- Optional IBM watsonx.ai / Granite provider (`ibm/granite-4-h-small`)
 
 ### Runtime and security tooling
-- Docker Compose: PostgreSQL, FastAPI backend, Nginx frontend
-- Nginx proxies `/api/v1/` to the backend container
-- GitHub Actions, Gitleaks, Trivy, Dependabot
+- Docker Compose: PostgreSQL 16 (with healthcheck), non-root `appuser` FastAPI backend (with healthcheck), Nginx frontend
+- Nginx proxies `/api/v1/` to the backend container (`client_max_body_size 11m`) and sets HTTP security headers
+- Opt-in `X-API-Key` authentication (`API_KEY` / `AGRIGUARD_API_KEY`, empty by default for local dev) and FastAPI security headers middleware
+- SHA-pinned GitHub Actions (`step-security/harden-runner`), `@sha256:` pinned Docker base images, Gitleaks, Trivy, Dependabot
 
 There is no Redis, MinIO, or pgvector service in the current Compose stack.
 
@@ -41,16 +42,16 @@ There is no Redis, MinIO, or pgvector service in the current Compose stack.
 - Disease inference validates the image but returns deterministic demo output; it does not run a trained classifier.
 - Soil training data and labels are synthetic and heuristic-generated.
 - Soil confidence values are not calibrated for real-world agronomy.
-- The RAG corpus contains three demonstration documents; it is not a comprehensive evidence base.
+- The RAG corpus contains eight demonstration documents; it is not a comprehensive evidence base.
 - If retrieval returns no evidence, the advisory service must preserve its insufficient-evidence boundary.
 - Weather and climate may use deterministic mock fallbacks when upstream providers fail. Preserve freshness/provenance metadata and never present fallback values as observations.
 - Agricultural news is a curated provider, not a verified real-time outbreak feed.
-- Authentication and authorization are absent.
+- Authentication is an opt-in shared `X-API-Key` (disabled by default for local dev); multi-user accounts and RBAC are absent.
 - Disease image bytes are not persisted to object storage; the route records an image key only.
 - PostgreSQL is the relational store. Provider caching is in-process, not Redis.
-- ChromaDB vector state is generated under `rag/vector_db/`; rebuild it from `rag/corpus/` using `rag/ingestion/ingest.py`.
-- Alembic configuration exists, but application startup currently calls SQLModel `create_all`.
-- Advisory history has a known path mismatch: frontend calls `/advisories`; backend list/detail handlers currently mount at `/advisorys`. Do not assume those UI requests work.
+- ChromaDB vector state is generated under `rag/vector_db/`; rebuild it idempotently from `rag/corpus/` using `rag/ingestion/ingest.py`.
+- Alembic configuration and schema-parity tests exist (`alembic upgrade head`), while application startup currently calls SQLModel `create_all`.
+- Advisory history uses `/api/v1/advisories` and `/api/v1/advisories/{id}` across both frontend and backend.
 
 ## Engineering rules
 
@@ -68,7 +69,7 @@ There is no Redis, MinIO, or pgvector service in the current Compose stack.
 
 ## Key documentation
 
-- `README.md` — setup, features, API overview, and limitations
+- `README.md` — setup, features, API overview, deployment checklist, and limitations
 - `TECHNICAL-ARCHITECTURE.md` — current system architecture
 - `DATA_AND_MODELS.md` — data provenance and generated artifact policy
 - `docs/dataset-card/` and `docs/model-card/` — dataset/model limitations

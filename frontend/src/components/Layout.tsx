@@ -32,7 +32,7 @@ export const Layout: React.FC = () => {
                 <span>AgriGuard AI</span>
               </Link>
               <span className="hidden sm:inline-block text-xs bg-emerald-800 text-emerald-200 px-2 py-0.5 rounded font-mono">
-                v2.0 Platform
+                v2.1 Platform
               </span>
             </div>
 

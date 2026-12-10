@@ -22,7 +22,7 @@ The training script generates **1,000 synthetic samples** with a fixed random se
 - `High Risk (pH imbalance)`
 - `Suboptimal (Stress)`
 
-## Generate the model
+## Generate and evaluate the model
 
 From the repository root:
 
@@ -30,17 +30,23 @@ From the repository root:
 python models/soil/train.py
 ```
 
-This creates:
+This creates the native XGBoost JSON artifact:
 
 ```text
-models/soil/soil_model_synthetic.pkl
+models/soil/soil_model_synthetic.json
 ```
 
-The generated artifact is not intended to be committed to Git.
+To run the deterministic numpy-only synthetic benchmark (`800` train / `200` test split, per-class precision/recall/F1, confusion matrix, and `SoilInference` JSON round-trip verification):
+
+```bash
+PYTHONPATH=. python models/soil/evaluate.py
+```
+
+The generated artifact is ignored by Git and should not be committed. Benchmark metrics are tagged `synthetic_prototype_benchmark` (`is_field_validated: false`) and measure rule fit only.
 
 ## Inference
 
-`inference.py` loads the generated artifact when it exists. If the artifact is missing, the current code uses a deterministic demo fallback.
+`inference.py` loads `models/soil/soil_model_synthetic.json` (or an injected `model_path`) when it exists. If the artifact is missing, the current code uses a deterministic demo fallback.
 
 ## Limitations
 

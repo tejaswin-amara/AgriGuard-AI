@@ -66,9 +66,9 @@ export const Disease: React.FC = () => {
           Crop Leaf Disease Inference
         </h1>
         <p className="text-xs text-gray-600 mt-1">
-          Upload a crop leaf image for PyTorch CNN disease classification,
-          environmental fungal pressure assessment, and grounded RAG treatment
-          advisory.
+          Upload a crop leaf image for deterministic demo validation (no trained
+          weights loaded), environmental fungal pressure assessment, and
+          grounded RAG advisory retrieval.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -141,7 +141,7 @@ export const Disease: React.FC = () => {
                     Click or drag crop leaf photo here
                   </div>
                   <div className="text-xs text-gray-400">
-                    Supports JPEG, PNG up to 10MB
+                    Supports JPEG, PNG, WebP up to 10MB
                   </div>
                 </div>
               )}

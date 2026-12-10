@@ -15,12 +15,13 @@ export const About: React.FC = () => {
         <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2 text-xs text-emerald-900">
           <div className="font-bold text-sm">System Architecture Overview</div>
           <p>
-            AgriGuard AI integrates PyTorch CNN leaf disease inference, XGBoost
-            soil classification, Open-Meteo live weather, NASA POWER 30-day
-            agroclimate baselines, Nominatim geocoding, OpenAQ air quality, Open
-            Topo Data relief, GBIF biodiversity observations, ChromaDB RAG, and
-            IBM Granite LLM reasoning into an integrated agricultural
-            intelligence platform.
+            AgriGuard AI integrates a deterministic leaf-image validation demo
+            (Pillow), synthetic-data XGBoost soil classification, Open-Meteo
+            live weather, NASA POWER 30-day agroclimate baselines, Nominatim
+            geocoding, OpenAQ air quality, Open Topo Data relief, GBIF
+            biodiversity observations, an 8-document ChromaDB RAG corpus, and a
+            local deterministic / optional IBM Granite advisory layer into a
+            local-first agricultural decision-support prototype.
           </p>
         </div>
 
