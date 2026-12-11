@@ -2,9 +2,9 @@
 
 All notable changes to this project are documented here. Commit messages follow Conventional Commits.
 
-## [2.2.0] - 2026-12-10
+## [2.2.0] - 2026-12-11
 
-Delivered across v2.2.0 Phases 1–2 (PR #111 and Phase 2 PR).
+Delivered across v2.2.0 Phases 1–3 (PRs `#111`, `#112`, and Phase 3 PR).
 
 ### Added
 - Opt-in Hugging Face crop-disease inference (`HF_API_TOKEN`, `HF_DISEASE_MODEL_ID=wambugu71/crop_leaf_diseases_vit`, `HF_INFERENCE_TIMEOUT_S`) with top-3 confidence breakdown in `Disease.tsx` and clean deterministic fallback (`is_fallback: true`).
@@ -13,7 +13,9 @@ Delivered across v2.2.0 Phases 1–2 (PR #111 and Phase 2 PR).
 - `AUTO_CREATE_TABLES` lifespan toggle and `docker-compose.prod.yml` overlay with a one-shot `alembic upgrade head` migration service.
 - Persistent `rag_data` Docker Compose volume at `/app/rag/vector_db` and non-root `appuser` directory ownership in `backend/Dockerfile`.
 - Zero-secret Cloudflare Workers Static Assets + `/api/*` `X-API-Key` proxy reference blueprint in `deploy/cloudflare/`.
-- Expanded automated test suite to `54` backend `pytest` tests and `12` Playwright E2E tests.
+- Outermost `X-Request-ID` correlation middleware (sanitized ASCII `[A-Za-z0-9._-]` up to 64 chars or UUID4 hex) and structured JSON request logging (`agriguard.request`) across all responses including `401`/`429`/`503`.
+- Reconciled all primary and secondary documentation, architecture docs, model cards, and credential-rotation runbook with `v2.2.0`.
+- Expanded automated test suite to `59` backend `pytest` tests and `12` Playwright E2E tests.
 
 ## [2.1.0] - 2026-12-10
 
