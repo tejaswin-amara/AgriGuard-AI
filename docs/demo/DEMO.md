@@ -1,7 +1,7 @@
 # AgriGuard AI — Demo Guide
 
 > **Demo type:** local software prototype  
-> **Important:** Current disease inference is deterministic Pillow demo logic, soil inference is based on synthetic training data (`is_field_validated: false`), and the RAG corpus is an eight-document demo corpus (`advisory_1.md`–`advisory_8.md`).
+> **Important:** Current disease inference defaults to deterministic Pillow demo logic (`HF_API_TOKEN=""`) with an opt-in Hugging Face model (`wambugu71/crop_leaf_diseases_vit`, `is_field_validated: false`), soil inference is based on synthetic training data (`is_field_validated: false`), and the RAG corpus is an eight-document demo corpus (`advisory_1.md`–`advisory_8.md`).
 
 ## 1. Start the backend
 
@@ -48,6 +48,7 @@ Open:
 
 - Swagger UI: `http://localhost:8000/docs`
 - OpenAPI JSON: `http://localhost:8000/api/v1/openapi.json`
+- Readiness probe: `http://localhost:8000/api/v1/ready` (every response also carries an `X-Request-ID` correlation header)
 
 ## 2. Start the frontend
 
@@ -94,7 +95,7 @@ The response visibly carries the synthetic/prototype limitation.
 3. Upload a JPEG, PNG, or WebP image smaller than 10 MB.
 4. Submit the analysis.
 
-The current disease implementation validates the image with Pillow and returns a deterministic demo `Leaf Blight` result with a fixed demonstration confidence field. Image content does not drive a trained classifier.
+By default (`HF_API_TOKEN=""`), the disease route validates the image with Pillow and returns a deterministic demo `Leaf Blight` result (`is_fallback: true`) with a fixed demonstration confidence field (`0.85`). When `HF_API_TOKEN` is configured, it queries `wambugu71/crop_leaf_diseases_vit` via the Hugging Face Inference Router and displays a top-3 confidence breakdown in the UI, falling back cleanly to the deterministic demo if upstream fails. Neither mode is field-validated (`is_field_validated: false`).
 
 ## 6. Demo path — Grounded advisory
 
@@ -122,11 +123,17 @@ Look for:
 
 ## 8. Docker Compose
 
-The repository provides a 3-service local Compose topology (`db`, `backend`, `frontend`):
+The repository provides a 3-service local Compose topology (`db`, `backend`, `frontend`) with a persistent `rag_data` volume at `/app/rag/vector_db`:
 
 ```bash
 cp .env.example .env
 docker compose up --build -d
+```
+
+For production-like startup with `AUTO_CREATE_TABLES=false`, `RATE_LIMIT_PER_MINUTE=60`, and the one-shot `migrate` service (`alembic upgrade head`):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 ```
 
 Compose provisions PostgreSQL 16 (`db`), FastAPI running as non-root `appuser` (`backend`), and Nginx Alpine (`frontend`) with a built-in `/api/v1/` reverse proxy (`client_max_body_size 11m`) and HTTP security headers. There is no Redis or object-storage container in Compose.

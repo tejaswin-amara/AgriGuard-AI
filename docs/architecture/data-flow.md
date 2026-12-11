@@ -25,14 +25,15 @@ Provider calls are made concurrently and decorated with freshness/provenance inf
 ```text
 Leaf image
   -> MIME + 10 MB Pillow validation
-  -> deterministic Pillow demo inference contract (no trained weights)
+  -> opt-in Hugging Face Inference (`wambugu71/crop_leaf_diseases_vit` when `HF_API_TOKEN` set)
+     OR deterministic Pillow demo fallback (`is_fallback: true`)
   -> DiseaseAnalysis persistence
   -> RAG retrieval for disease-management context
   -> optional LLM generation
-  -> API response
+  -> API response (with top-3 breakdown when available + `X-Request-ID`)
 ```
 
-The current disease inference path does not load trained weights.
+Neither inference path is field-validated (`is_field_validated: false`).
 
 ## 3. Soil analysis
 

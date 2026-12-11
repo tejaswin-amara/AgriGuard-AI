@@ -1,7 +1,11 @@
+import json
+import logging
 import math
+import re
 import sys
 import threading
 import time
+import uuid
 from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -32,6 +36,9 @@ from app.api.routes import (
 from app.core.config import settings
 from app.db.session import create_db_and_tables
 
+request_logger = logging.getLogger("agriguard.request")
+_REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
 # shortcut: in-memory per-process sliding window; upgrade to Redis rate limiter for multi-worker deployments
 _RATE_LIMIT_WINDOW_S = 60.0
 _rate_limit_lock = threading.Lock()
@@ -49,6 +56,12 @@ def _client_ip(request: Request) -> str:
     if forwarded:
         return forwarded.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
+
+
+def _resolve_request_id(raw_request_id: str | None) -> str:
+    if raw_request_id and _REQUEST_ID_PATTERN.fullmatch(raw_request_id):
+        return raw_request_id
+    return uuid.uuid4().hex
 
 
 @asynccontextmanager
@@ -130,6 +143,31 @@ async def add_security_headers(
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     if request.url.path.startswith(settings.api_v1_prefix):
         response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+@app.middleware("http")
+async def request_id_middleware(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    request_id = _resolve_request_id(request.headers.get("x-request-id"))
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+    request_logger.disabled = False
+    request_logger.info(
+        json.dumps(
+            {
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": duration_ms,
+            }
+        )
+    )
     return response
 
 

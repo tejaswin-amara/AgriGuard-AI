@@ -139,7 +139,7 @@ Current safeguards include:
 - HTTP security response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Cache-Control: no-store` on `/api/v1/*`) in FastAPI and Nginx;
 - explicit CORS allowlist with wildcard `*` rejection when `allow_credentials=True`;
 - non-root backend container (`appuser`), `@sha256:` base image pins, and SHA-pinned GitHub Actions with `step-security/harden-runner`;
-- image MIME/10 MB streaming checks, Gitleaks, Trivy, and automated test gates (`54` backend `pytest` tests + `12` Playwright E2E tests).
+- image MIME/10 MB streaming checks, Gitleaks, Trivy, and automated test gates (`59` backend `pytest` tests + `12` Playwright E2E tests).
 
 The following are not implemented or not production-ready:
 

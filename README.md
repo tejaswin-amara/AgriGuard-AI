@@ -249,12 +249,12 @@ Read [DATA_AND_MODELS.md](DATA_AND_MODELS.md) before interpreting model outputs 
 This repository is a development prototype. The following constraints matter:
 
 - **No field validation:** soil training labels are heuristic labels over synthetic data. No representative lab/field benchmark or calibration is provided.
-- **No trained disease inference:** uploaded images are validated, but the active inference path does not load trained weights and returns deterministic demo output.
+- **Unvalidated disease inference:** uploaded images are validated and default to deterministic demo output (`HF_API_TOKEN=`); setting `HF_API_TOKEN` enables opt-in Hugging Face inference (`wambugu71/crop_leaf_diseases_vit`), which is not field-validated (`is_field_validated: false`).
 - **Small advisory corpus:** the retrieval layer currently indexes eight Markdown demo documents.
 - **Variable provider freshness:** upstream services can time out or fail; selected providers use mock fallbacks. Check provider and freshness metadata.
 - **Opt-in API key only (no user RBAC):** set `API_KEY` (sent via `X-API-Key`) to protect `/api/v1/*` routes; it defaults to empty for local development and does not provide multi-user accounts or role-based authorization.
 - **No durable image object storage:** the disease route records an image key, but does not persist uploaded image bytes to object storage.
-- **Prototype deployment only:** production TLS, secret rotation, backups, rate limiting and centralized observability are not configured.
+- **Prototype deployment only:** production TLS, secret rotation, backups, distributed rate limiting, and centralized log aggregation are not configured.
 
 These limitations are part of the current implementation, not optional caveats. Do not present the project as production-ready or its outputs as validated agronomic advice.
 
@@ -337,10 +337,10 @@ For a lightweight Cloud MVP deployment without committing cloud secrets:
 | Area | Works today (Local / Docker MVP) | Required for public cloud production |
 | --- | --- | --- |
 | **Core API & DB** | FastAPI `/api/v1/*`, PostgreSQL 16, Alembic schema parity, Docker Compose healthchecks | Managed PostgreSQL with automated backups, non-default credentials, and startup migration gate |
-| **Security & Containers** | Opt-in `X-API-Key` (`hmac.compare_digest`), configurable per-IP rate limiting (`RATE_LIMIT_PER_MINUTE`), `AUTO_CREATE_TABLES` toggle, FastAPI + Nginx security headers, strict CORS, non-root `appuser` | TLS termination, multi-user auth/RBAC, Redis-backed distributed rate limiting, secret manager (e.g., Vault/Infisical) |
+| **Security & Containers** | Opt-in `X-API-Key` (`hmac.compare_digest`), configurable per-IP rate limiting (`RATE_LIMIT_PER_MINUTE`), `X-Request-ID` structured JSON logging, `AUTO_CREATE_TABLES` toggle, FastAPI + Nginx security headers, strict CORS, non-root `appuser` | TLS termination, multi-user auth/RBAC, Redis-backed distributed rate limiting, secret manager (e.g., Vault/Infisical) |
 | **ML & RAG** | Synthetic XGBoost soil model + `evaluate.py` benchmark, opt-in HF ViT / demo leaf inference, 8-doc ChromaDB RAG on persistent `rag_data` volume | Field-validated disease/soil weights, external managed vector service, peer-reviewed corpus |
 | **Storage & Ops** | In-process provider cache, image metadata key recorded in DB | Durable object storage for uploaded images, Redis shared cache, centralized logs/metrics |
-| **Quality Gates** | `54` backend `pytest` tests, `12` Playwright E2E tests, Ruff, Biome, Gitleaks, Trivy | Staging soak tests, SLO alerting, and incident runbook drills |
+| **Quality Gates** | `59` backend `pytest` tests, `12` Playwright E2E tests, Ruff, Biome, Gitleaks, Trivy | Staging soak tests, SLO alerting, and incident runbook drills |
 
 ## Quality checks
 
