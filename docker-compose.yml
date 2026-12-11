@@ -32,6 +32,8 @@ services:
       GRANITE_MODEL_ID: ${GRANITE_MODEL_ID:-}
     ports:
       - "8000:8000"
+    volumes:
+      - rag_data:/app/rag/vector_db
     depends_on:
       db:
         condition: service_healthy
@@ -59,3 +61,4 @@ services:
 
 volumes:
   db_data:
+  rag_data:

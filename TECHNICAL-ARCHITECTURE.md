@@ -2,7 +2,7 @@
 
 > **Status:** Current implementation reference  
 > **Last reconciled:** 2026-12-10  
-> **Scope:** `main` branch (`v2.1.0`)
+> **Scope:** `main` branch (`v2.2.0`)
 
 This document describes the implementation currently present in the repository. It distinguishes working software paths from demo behavior, generated state, and production gaps.
 
@@ -101,7 +101,7 @@ When using Docker Compose, run it inside the backend container:
 docker compose exec backend python /app/rag/ingestion/ingest.py
 ```
 
-The index is derived state and can be rebuilt from the corpus. The Compose file does not mount a dedicated persistent volume for `rag/vector_db/`; rebuilding the backend container requires re-ingestion.
+The index is derived state and can be rebuilt from the corpus. `docker-compose.yml` mounts the named `rag_data` volume at `/app/rag/vector_db` so the ChromaDB index persists across container recreations.
 
 If no evidence is retrieved (or the collection is empty), the RAG service returns an insufficient-evidence response rather than inventing citations or recommendations.
 
@@ -129,7 +129,7 @@ Compose credentials are development defaults and must not be reused for producti
 
 The API prefix is `/api/v1`. FastAPI generates the OpenAPI schema at `/api/v1/openapi.json` and Swagger UI at `/docs`.
 
-The main route groups cover health (`/health` and `/api/v1/health`), farms, location, weather, climate, environment, providers, news, biodiversity, disease, soil, advisory generation (`/api/v1/advisory/generate`), and advisory history (`/api/v1/advisories` and `/api/v1/advisories/{id}`).
+The main route groups cover health/readiness (`/health`, `/api/v1/health`, `/ready`, `/api/v1/ready`), farms, location, weather, climate, environment, providers, news, biodiversity, disease, soil, advisory generation (`/api/v1/advisory/generate`), and advisory history (`/api/v1/advisories` and `/api/v1/advisories/{id}`).
 
 ## 12. Security, verification, and production boundaries
 
@@ -139,7 +139,7 @@ Current safeguards include:
 - HTTP security response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Cache-Control: no-store` on `/api/v1/*`) in FastAPI and Nginx;
 - explicit CORS allowlist with wildcard `*` rejection when `allow_credentials=True`;
 - non-root backend container (`appuser`), `@sha256:` base image pins, and SHA-pinned GitHub Actions with `step-security/harden-runner`;
-- image MIME/10 MB streaming checks, Gitleaks, Trivy, and automated test gates (`44` backend `pytest` tests + `10` Playwright E2E tests).
+- image MIME/10 MB streaming checks, Gitleaks, Trivy, and automated test gates (`54` backend `pytest` tests + `12` Playwright E2E tests).
 
 The following are not implemented or not production-ready:
 

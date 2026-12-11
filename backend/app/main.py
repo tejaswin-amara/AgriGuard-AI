@@ -83,8 +83,13 @@ async def rate_limit_middleware(
 ) -> Response:
     limit = settings.rate_limit_per_minute
     path = request.url.path
-    is_health = path in ("/health", f"{settings.api_v1_prefix}/health")
-    if limit <= 0 or is_health or not path.startswith(settings.api_v1_prefix):
+    is_probe = path in (
+        "/health",
+        f"{settings.api_v1_prefix}/health",
+        "/ready",
+        f"{settings.api_v1_prefix}/ready",
+    )
+    if limit <= 0 or is_probe or not path.startswith(settings.api_v1_prefix):
         return await call_next(request)
 
     now = time.monotonic()

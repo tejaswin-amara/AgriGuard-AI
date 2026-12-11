@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Commit messages follow Conventional Commits.
 
+## [2.2.0] - 2026-12-10
+
+Delivered across v2.2.0 Phases 1–2 (PR #111 and Phase 2 PR).
+
+### Added
+- Opt-in Hugging Face crop-disease inference (`HF_API_TOKEN`, `HF_DISEASE_MODEL_ID=wambugu71/crop_leaf_diseases_vit`, `HF_INFERENCE_TIMEOUT_S`) with top-3 confidence breakdown in `Disease.tsx` and clean deterministic fallback (`is_fallback: true`).
+- Per-IP sliding-window API rate limiting (`RATE_LIMIT_PER_MINUTE`, default `0` / disabled) on `/api/v1/*` returning `429` + `Retry-After` and user-friendly frontend Axios interceptor handling.
+- Database & RAG readiness probes (`GET /ready`, `GET /api/v1/ready`) exempt from `X-API-Key` auth and rate limiting.
+- `AUTO_CREATE_TABLES` lifespan toggle and `docker-compose.prod.yml` overlay with a one-shot `alembic upgrade head` migration service.
+- Persistent `rag_data` Docker Compose volume at `/app/rag/vector_db` and non-root `appuser` directory ownership in `backend/Dockerfile`.
+- Zero-secret Cloudflare Workers Static Assets + `/api/*` `X-API-Key` proxy reference blueprint in `deploy/cloudflare/`.
+- Expanded automated test suite to `54` backend `pytest` tests and `12` Playwright E2E tests.
+
 ## [2.1.0] - 2026-12-10
 
 Delivered across Phases 1–4 and final documentation sync (PRs `#99`, `#102`, `#103`, `#105`, `#106`, `#107`, `#108`, `#109`).
@@ -65,7 +78,7 @@ This section is preserved as historical project history. Its listed changes desc
 - Expanded Playwright journeys.
 - RAG grounding and security tests.
 
-## [1.0.0] — Initial Prototype
+## [1.0.0] - Initial Prototype
 
 ### Added
 
