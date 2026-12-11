@@ -1,47 +1,7 @@
-import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { Leaf, ShieldCheck } from "lucide-react";
+import { PageHeading, Surface } from "../components/ui";
 
 export default function Home() {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-col items-center justify-center space-y-8 text-center mt-12">
-      <h1 className="text-4xl font-bold text-green-800">{t("title")}</h1>
-      <p className="text-xl text-gray-600 max-w-2xl">{t("subtitle")}</p>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl mt-12">
-        <Link
-          to="/disease"
-          className="p-8 bg-white shadow rounded-lg border border-gray-200 hover:border-green-500 transition"
-        >
-          <h2 className="text-2xl font-semibold mb-2">
-            Crop Disease Detection
-          </h2>
-          <p className="text-gray-500">
-            Upload a photo of a crop leaf for early disease risk warning and
-            grounded advisory.
-          </p>
-        </Link>
-        <Link
-          to="/soil"
-          className="p-8 bg-white shadow rounded-lg border border-gray-200 hover:border-green-500 transition"
-        >
-          <h2 className="text-2xl font-semibold mb-2">Soil Health Advisory</h2>
-          <p className="text-gray-500">
-            Input N-P-K, pH, and moisture readings to get a soil health
-            assessment and recommendations.
-          </p>
-        </Link>
-      </div>
-
-      <div className="mt-12 p-4 bg-blue-50 text-blue-800 rounded max-w-3xl text-sm text-left border border-blue-200">
-        <strong>Prototype Notice:</strong> This application is a demonstration
-        prototype. AI models are trained on synthetic or demo data and outputs
-        are NOT field-validated. Please see the{" "}
-        <Link to="/responsible-ai" className="underline">
-          Responsible AI
-        </Link>{" "}
-        section.
-      </div>
-    </div>
-  );
+  return <><PageHeading eyebrow="AgriGuard AI" title="Evidence-led field intelligence." description="Use the overview to orient around a plot, then move into soil, crop-condition, and environmental analysis when the field asks a more specific question." /><Surface><div className="empty-state"><div className="empty-state__icon"><Leaf size={20} /></div><h3>Choose a working view</h3><p>Start with a farm overview, or open one of the focused analysis workspaces.</p><div style={{ display: "flex", gap: 9, flexWrap: "wrap", justifyContent: "center" }}><Link className="button button--primary" to="/">Open overview</Link><Link className="button button--secondary" to="/responsible-ai"><ShieldCheck size={15} />Read the data notes</Link></div></div></Surface></>;
 }

@@ -1,245 +1,68 @@
-import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { MapPin, Plus, Search } from "lucide-react";
 import { farmService, locationService } from "../services/api";
 import type { Farm, GeocodedLocation } from "../types";
+import { EmptyState, PageHeading, SectionEyebrow, StatusPill, Surface } from "../components/ui";
 
-export const FarmSetup: React.FC = () => {
+const crops = ["Cotton", "Rice / Paddy", "Maize / Corn", "Tomato", "Wheat", "Sugarcane", "General Crop"];
+
+export default function FarmSetup() {
   const [farms, setFarms] = useState<Farm[]>([]);
   const [name, setName] = useState("");
   const [locationQuery, setLocationQuery] = useState("");
   const [crop, setCrop] = useState("Cotton");
   const [plotId, setPlotId] = useState("");
-
   const [geocoded, setGeocoded] = useState<GeocodedLocation | null>(null);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [message, setMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const loadFarms = useCallback(async () => {
-    try {
-      const list = await farmService.listFarms();
-      setFarms(list);
-    } catch (err: unknown) {
-      console.error("Failed to load farms", err);
-    }
+    try { setFarms(await farmService.listFarms()); } catch (err) { setMessage({ type: "error", text: err instanceof Error ? err.message : "Unable to load registered farms." }); }
   }, []);
+  useEffect(() => { void loadFarms(); }, [loadFarms]);
 
-  useEffect(() => {
-    loadFarms();
-  }, [loadFarms]);
-
-  const handleGeocode = async () => {
+  async function handleGeocode() {
     if (!locationQuery.trim()) return;
-    setIsGeocoding(true);
-    setMessage(null);
+    setIsGeocoding(true); setMessage(null);
+    try { setGeocoded(await locationService.geocode(locationQuery)); }
+    catch (err) { setMessage({ type: "error", text: err instanceof Error ? err.message : "Location could not be resolved." }); }
+    finally { setIsGeocoding(false); }
+  }
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault(); setIsSubmitting(true); setMessage(null);
     try {
-      const loc = await locationService.geocode(locationQuery);
-      setGeocoded(loc);
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Geocoding failed. Check location query.";
-      setMessage({
-        type: "error",
-        text: msg,
-      });
-    } finally {
-      setIsGeocoding(false);
-    }
-  };
+      const farm = await farmService.createFarm({ name, location_query: locationQuery, primary_crop: crop, plot_identifier: plotId || undefined });
+      setMessage({ type: "success", text: `${farm.name} is now part of your workspace.` });
+      setName(""); setLocationQuery(""); setPlotId(""); setGeocoded(null); await loadFarms();
+    } catch (err) { setMessage({ type: "error", text: err instanceof Error ? err.message : "Farm could not be created." }); }
+    finally { setIsSubmitting(false); }
+  }
 
-  const handleCreateFarm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name || !locationQuery) return;
-    setIsSubmitting(true);
-    setMessage(null);
-
-    try {
-      const farm = await farmService.createFarm({
-        name,
-        location_query: locationQuery,
-        primary_crop: crop,
-        plot_identifier: plotId || undefined,
-      });
-      setMessage({
-        type: "success",
-        text: `Farm '${farm.name}' created successfully!`,
-      });
-      setName("");
-      setLocationQuery("");
-      setPlotId("");
-      setGeocoded(null);
-      loadFarms();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to create farm.";
-      setMessage({ type: "error", text: msg });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Farm Setup & Location Onboarding
-        </h1>
-        <p className="text-sm text-gray-600 mt-1">
-          Register your farm plot with geographic location query. The system
-          automatically resolves coordinates, elevation, and regional weather
-          context.
-        </p>
-
-        {message && (
-          <div
-            className={`mt-4 p-3 rounded-lg text-xs font-semibold ${
-              message.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                : "bg-rose-50 text-rose-800 border border-rose-200"
-            }`}
-          >
-            {message.text}
-          </div>
-        )}
-
-        <form onSubmit={handleCreateFarm} className="mt-6 space-y-4 max-w-2xl">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                Farm Name *
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Nizamabad Cotton Field"
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
+  return <>
+    <PageHeading eyebrow="Workspace / farm plots" title="Give the field a name." description="Register a location once. AgriGuard uses it as the geographic anchor for environmental context and traceable advisories." actions={<StatusPill tone="good">{farms.length} registered {farms.length === 1 ? "plot" : "plots"}</StatusPill>} />
+    <div className="split-layout">
+      <Surface>
+        <div className="surface-header"><div><SectionEyebrow>New plot</SectionEyebrow><h2 style={{ marginTop: 8 }}>Create a farm record</h2><p>Start with a human-readable location. Coordinates are resolved through the existing geocoding service.</p></div></div>
+        <div className="surface-body">
+          {message && <div className={`notice notice--${message.type === "success" ? "success" : "danger"}`} style={{ marginBottom: 18 }}>{message.text}</div>}
+          <form onSubmit={handleSubmit}>
+            <div className="form-grid">
+              <div className="field"><label htmlFor="farm-name">Farm name</label><input id="farm-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. North cotton block" required /></div>
+              <div className="field"><label htmlFor="crop">Primary crop</label><select id="crop" value={crop} onChange={(event) => setCrop(event.target.value)}>{crops.map((item) => <option key={item}>{item}</option>)}</select></div>
+              <div className="field field--full"><label htmlFor="location">Location / village / district</label><div style={{ display: "flex", gap: 8 }}><input id="location" style={{ flex: 1 }} value={locationQuery} onChange={(event) => setLocationQuery(event.target.value)} placeholder="e.g. Nizamabad, Telangana, India" required /><button className="button button--secondary" type="button" onClick={handleGeocode} disabled={isGeocoding || !locationQuery.trim()}><Search size={15} />{isGeocoding ? "Resolving" : "Resolve"}</button></div><span className="field__hint">Use the smallest place name that reliably identifies the plot.</span></div>
+              {geocoded && <div className="field field--full"><div className="resolved-location"><strong>{geocoded.display_name}</strong><small>{geocoded.latitude.toFixed(5)}° lat · {geocoded.longitude.toFixed(5)}° lon {geocoded.state ? `· ${geocoded.state}` : ""}</small></div></div>}
+              <div className="field field--full"><label htmlFor="plot-id">Plot / survey identifier <span style={{ color: "var(--ink-500)" }}>optional</span></label><input id="plot-id" value={plotId} onChange={(event) => setPlotId(event.target.value)} placeholder="e.g. Plot 14-B" /></div>
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                Primary Crop *
-              </label>
-              <select
-                value={crop}
-                onChange={(e) => setCrop(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              >
-                <option value="Cotton">Cotton</option>
-                <option value="Rice / Paddy">Rice / Paddy</option>
-                <option value="Maize / Corn">Maize / Corn</option>
-                <option value="Tomato">Tomato</option>
-                <option value="Wheat">Wheat</option>
-                <option value="Sugarcane">Sugarcane</option>
-                <option value="General">General Crop</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-              Location / Village / District *
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={locationQuery}
-                onChange={(e) => setLocationQuery(e.target.value)}
-                placeholder="e.g. Nizamabad, Telangana, India"
-                required
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleGeocode}
-                disabled={isGeocoding || !locationQuery}
-                className="px-4 py-2 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-900 disabled:opacity-50"
-              >
-                {isGeocoding ? "Resolving..." : "Geocode"}
-              </button>
-            </div>
-          </div>
-
-          {geocoded && (
-            <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-200 text-xs space-y-1">
-              <div className="font-bold text-emerald-900">
-                Resolved Location: {geocoded.display_name}
-              </div>
-              <div className="text-emerald-700 flex gap-4">
-                <span>Latitude: {geocoded.latitude.toFixed(4)}°</span>
-                <span>Longitude: {geocoded.longitude.toFixed(4)}°</span>
-                {geocoded.state && <span>State: {geocoded.state}</span>}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-              Plot / Survey Identifier (Optional)
-            </label>
-            <input
-              type="text"
-              value={plotId}
-              onChange={(e) => setPlotId(e.target.value)}
-              placeholder="e.g. Plot #14-B"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="px-6 py-2.5 bg-emerald-700 text-white rounded-lg text-sm font-semibold hover:bg-emerald-800 shadow-sm disabled:opacity-50"
-          >
-            {isSubmitting ? "Creating Farm..." : "Save Farm Plot"}
-          </button>
-        </form>
-      </div>
-
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">
-          Registered Farms ({farms.length})
-        </h2>
-        {farms.length === 0 ? (
-          <p className="text-xs text-gray-500">
-            No farms registered yet. Add a farm plot above.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {farms.map((f) => (
-              <div
-                key={f.id}
-                className="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-2"
-              >
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">
-                      {f.name}
-                    </h3>
-                    <p className="text-xs text-slate-600">{f.location_query}</p>
-                  </div>
-                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded">
-                    {f.primary_crop}
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-500 flex gap-3 font-mono">
-                  <span>Lat: {f.latitude.toFixed(2)}</span>
-                  <span>Lon: {f.longitude.toFixed(2)}</span>
-                  {f.plot_identifier && <span>Plot: {f.plot_identifier}</span>}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+            <div className="form-actions"><button className="button button--primary" type="submit" disabled={isSubmitting}><Plus size={15} />{isSubmitting ? "Saving plot" : "Save farm plot"}</button></div>
+          </form>
+        </div>
+      </Surface>
+      <Surface>
+        <div className="surface-header"><div><SectionEyebrow>Registered context</SectionEyebrow><h2 style={{ marginTop: 8 }}>Your farm plots</h2><p>These records become selectable context across the workspace.</p></div></div>
+        <div className="surface-body">{farms.length === 0 ? <EmptyState icon={<MapPin size={20} />} title="No plots yet" description="Your first registered plot will appear here." /> : <div className="stack">{farms.map((farm) => <div key={farm.id} className="insight-card"><div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><div><strong style={{ margin: 0, fontSize: 15 }}>{farm.name}</strong><p style={{ marginTop: 5 }}>{farm.location_query}</p></div><StatusPill tone="good">Active</StatusPill></div><div className="data-list" style={{ marginTop: 15 }}><div className="data-list__item"><span>Primary crop</span><strong>{farm.primary_crop}</strong></div><div className="data-list__item"><span>Coordinates</span><strong>{farm.latitude.toFixed(3)}°, {farm.longitude.toFixed(3)}°</strong></div><div className="data-list__item"><span>Plot identifier</span><strong>{farm.plot_identifier || "Not provided"}</strong></div></div></div>)}</div>}</div>
+      </Surface>
     </div>
-  );
-};
-
-export default FarmSetup;
+  </>;
+}
