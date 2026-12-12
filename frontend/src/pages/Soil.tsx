@@ -1,253 +1,296 @@
-import type React from "react";
-import { useEffect, useState } from "react";
-import { CitationList } from "../components/CitationList";
-import { RiskCard } from "../components/RiskCard";
+import { FlaskConical, Info } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
+import {
+  DataBadge,
+  FarmSelect,
+  Notice,
+  PageHeading,
+  RiskOverview,
+  SectionEyebrow,
+  Surface,
+} from "../components/ui";
 import { farmService, soilService } from "../services/api";
 import type { Farm, SoilAdviseResponse } from "../types";
 
-export const Soil: React.FC = () => {
+type SoilField = "nitrogen" | "phosphorus" | "potassium" | "ph" | "moisture";
+const ranges: Record<SoilField, [number, number]> = {
+  nitrogen: [0, 200],
+  phosphorus: [0, 200],
+  potassium: [0, 200],
+  ph: [0, 14],
+  moisture: [0, 100],
+};
+
+export default function Soil() {
   const [farms, setFarms] = useState<Farm[]>([]);
-  const [selectedFarmId, setSelectedFarmId] = useState<number | undefined>(
-    undefined,
-  );
-
-  const [nitrogen, setNitrogen] = useState<number>(40);
-  const [phosphorus, setPhosphorus] = useState<number>(30);
-  const [potassium, setPotassium] = useState<number>(20);
-  const [ph, setPh] = useState<number>(6.5);
-  const [moisture, setMoisture] = useState<number>(25);
-  const [crop, setCrop] = useState<string>("Cotton");
-
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [selectedFarmId, setSelectedFarmId] = useState<number | undefined>();
+  const [values, setValues] = useState<Record<SoilField, string>>({
+    nitrogen: "",
+    phosphorus: "",
+    potassium: "",
+    ph: "",
+    moisture: "",
+  });
+  const [crop, setCrop] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<SoilAdviseResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    farmService.listFarms().then((list) => {
-      setFarms(list);
-      if (list.length > 0) setSelectedFarmId(list[0].id);
-    });
+    farmService
+      .listFarms()
+      .then((list) => {
+        setFarms(list);
+        if (list[0]) {
+          setSelectedFarmId(list[0].id);
+          setCrop(list[0].primary_crop);
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  function updateValue(field: SoilField, value: string) {
+    setValues((current) => ({ ...current, [field]: value }));
+    setError(null);
+  }
+  function validate() {
+    for (const field of Object.keys(ranges) as SoilField[]) {
+      const value = Number(values[field]);
+      if (values[field].trim() === "" || !Number.isFinite(value))
+        return `${field} is required and must be a number.`;
+      const [min, max] = ranges[field];
+      if (value < min || value > max)
+        return `${field} must be between ${min} and ${max}.`;
+    }
+    if (!crop.trim()) return "Target crop is required.";
+    return null;
+  }
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setIsLoading(true);
     setError(null);
     try {
-      const res = await soilService.adviseSoil({
-        nitrogen,
-        phosphorus,
-        potassium,
-        ph,
-        moisture,
-        crop,
-        farm_id: selectedFarmId,
-      });
-      setResult(res);
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Failed to run soil health analysis.";
-      setError(msg);
+      setResult(
+        await soilService.adviseSoil({
+          nitrogen: Number(values.nitrogen),
+          phosphorus: Number(values.phosphorus),
+          potassium: Number(values.potassium),
+          ph: Number(values.ph),
+          moisture: Number(values.moisture),
+          crop: crop.trim(),
+          farm_id: selectedFarmId,
+        }),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Soil analysis failed.");
     } finally {
       setIsLoading(false);
     }
-  };
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Soil Health Analysis & Advisory
-        </h1>
-        <p className="text-xs text-gray-600 mt-1">
-          Input chemical & physical soil parameters (NPK, pH, Moisture) to
-          trigger XGBoost model classification, environmental risk signals, and
-          grounded RAG advisory.
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {farms.length > 0 && (
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                  Associate Farm Plot (Optional)
-                </label>
-                <select
-                  value={selectedFarmId || ""}
-                  onChange={(e) =>
-                    setSelectedFarmId(
-                      e.target.value ? Number(e.target.value) : undefined,
-                    )
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                >
-                  <option value="">-- Standalone / No Farm --</option>
-                  {farms.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.primary_crop})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                Target Crop Type
-              </label>
-              <input
-                type="text"
-                value={crop}
-                onChange={(e) => setCrop(e.target.value)}
-                placeholder="e.g. Cotton, Rice"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-              <label className="block text-xs font-bold text-slate-700">
-                Nitrogen (N)
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="200"
-                value={nitrogen}
-                onChange={(e) => setNitrogen(Number(e.target.value))}
-                className="w-full mt-2 px-2 py-1.5 border rounded text-sm bg-white"
-              />
-              <span className="text-[10px] text-slate-400">0 - 200 mg/kg</span>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-              <label className="block text-xs font-bold text-slate-700">
-                Phosphorus (P)
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="200"
-                value={phosphorus}
-                onChange={(e) => setPhosphorus(Number(e.target.value))}
-                className="w-full mt-2 px-2 py-1.5 border rounded text-sm bg-white"
-              />
-              <span className="text-[10px] text-slate-400">0 - 200 mg/kg</span>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-              <label className="block text-xs font-bold text-slate-700">
-                Potassium (K)
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="200"
-                value={potassium}
-                onChange={(e) => setPotassium(Number(e.target.value))}
-                className="w-full mt-2 px-2 py-1.5 border rounded text-sm bg-white"
-              />
-              <span className="text-[10px] text-slate-400">0 - 200 mg/kg</span>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-              <label className="block text-xs font-bold text-slate-700">
-                pH Level
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                max="14"
-                value={ph}
-                onChange={(e) => setPh(Number(e.target.value))}
-                className="w-full mt-2 px-2 py-1.5 border rounded text-sm bg-white"
-              />
-              <span className="text-[10px] text-slate-400">0.0 - 14.0 pH</span>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-              <label className="block text-xs font-bold text-slate-700">
-                Moisture (%)
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                value={moisture}
-                onChange={(e) => setMoisture(Number(e.target.value))}
-                className="w-full mt-2 px-2 py-1.5 border rounded text-sm bg-white"
-              />
-              <span className="text-[10px] text-slate-400">0 - 100 %</span>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="px-6 py-2.5 bg-emerald-700 text-white rounded-lg text-sm font-semibold hover:bg-emerald-800 shadow-sm disabled:opacity-50"
-          >
-            {isLoading ? "Analyzing Soil..." : "Run Soil Health Analysis"}
-          </button>
-        </form>
-      </div>
-
+    <>
+      <PageHeading
+        eyebrow="Analysis / soil health"
+        title="Read the soil, keep the caveat."
+        description="Enter a soil reading to receive a category and grounded advisory context. This model is a decision-support prototype, not a laboratory report."
+        actions={
+          farms.length > 0 ? (
+            <FarmSelect
+              farms={farms}
+              selectedFarmId={selectedFarmId}
+              onChange={(id) => setSelectedFarmId(id ?? undefined)}
+            />
+          ) : undefined
+        }
+      />
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold">
+        <Notice tone="danger" role="alert">
           {error}
-        </div>
+        </Notice>
       )}
-
-      {result && (
-        <div className="space-y-6">
-          {/* Result Card */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-            <div className="flex justify-between items-start border-b pb-3">
-              <div>
-                <div className="text-xs uppercase font-bold text-gray-400">
-                  Predicted Soil Status
-                </div>
-                <h2 className="text-2xl font-black text-emerald-900 mt-1">
-                  {result.predicted_category}
-                </h2>
-              </div>
-              <div className="text-right">
-                <span className="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-1 rounded">
-                  SYNTHETIC DEMO MODEL
-                </span>
-                <div className="text-[11px] text-gray-500 mt-1">
-                  Confidence:{" "}
-                  {result.confidence != null
-                    ? `${(result.confidence * 100).toFixed(0)}%`
-                    : "N/A (Uncalibrated)"}
-                </div>
-              </div>
+      <div className="split-layout" style={{ marginTop: 20 }}>
+        <Surface>
+          <div className="surface-header">
+            <div>
+              <SectionEyebrow>Field reading</SectionEyebrow>
+              <h2 style={{ marginTop: 8 }}>Nutrient and moisture inputs</h2>
+              <p>
+                Use the units shown by your test kit or sample record. Blank
+                fields are intentional until you enter a reading.
+              </p>
             </div>
-
-            <p className="text-xs text-amber-800 bg-amber-50 p-3 rounded-lg border border-amber-200">
-              ⚠️ {result.limitation}
-            </p>
-
-            <div className="text-xs text-gray-500 font-mono flex gap-4">
-              <span>Model: {result.model_provenance.model_name}</span>
-              <span>Version: {result.model_provenance.model_version}</span>
-            </div>
+            <FlaskConical size={21} color="var(--forest-700)" />
           </div>
-
-          {/* Risk Card */}
-          {result.risk_context && (
-            <RiskCard riskContext={result.risk_context} />
+          <div className="surface-body">
+            <form onSubmit={handleSubmit} noValidate>
+              <div className="form-grid form-grid--three">
+                {(Object.keys(ranges) as SoilField[]).map((field) => {
+                  const label =
+                    field === "ph"
+                      ? "pH level"
+                      : `${field[0].toUpperCase()}${field.slice(1)} (${field === "nitrogen" ? "N" : field === "phosphorus" ? "P" : field === "potassium" ? "K" : ""})`;
+                  const unit =
+                    field === "ph"
+                      ? "0.0–14.0 scale"
+                      : field === "moisture"
+                        ? "% by reading"
+                        : "mg/kg · 0–200";
+                  return (
+                    <div className="field" key={field}>
+                      <label htmlFor={field}>{label}</label>
+                      <input
+                        id={field}
+                        type="number"
+                        step={field === "ph" ? "0.1" : "any"}
+                        min={ranges[field][0]}
+                        max={ranges[field][1]}
+                        value={values[field]}
+                        onChange={(event) =>
+                          updateValue(field, event.target.value)
+                        }
+                        aria-invalid={Boolean(error)}
+                        aria-describedby={`${field}-hint`}
+                        required
+                      />
+                      <span id={`${field}-hint`} className="field__hint">
+                        {unit}
+                      </span>
+                    </div>
+                  );
+                })}
+                <div className="field">
+                  <label htmlFor="soil-crop">Target crop</label>
+                  <input
+                    id="soil-crop"
+                    value={crop}
+                    onChange={(event) => setCrop(event.target.value)}
+                    placeholder="e.g. Cotton"
+                    required
+                  />
+                </div>
+              </div>
+              <div className="notice notice--neutral" style={{ marginTop: 19 }}>
+                <Info size={16} />
+                <span>
+                  These values are treated as user-provided readings. AgriGuard
+                  does not infer missing measurements.
+                </span>
+              </div>
+              <div className="form-actions">
+                <button
+                  className="button button--primary"
+                  type="submit"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Running analysis" : "Run soil analysis"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </Surface>
+        <div className="stack">
+          {result ? (
+            <>
+              <Surface accent>
+                <div className="surface-body">
+                  <div className="result-highlight__label">
+                    Returned category
+                  </div>
+                  <h2
+                    style={{
+                      margin: "12px 0 6px",
+                      font: "600 32px var(--font-display)",
+                      letterSpacing: "-.04em",
+                    }}
+                  >
+                    {result.predicted_category}
+                  </h2>
+                  <p
+                    style={{
+                      margin: 0,
+                      color: "#b2c7b0",
+                      fontSize: 12,
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    {result.limitation}
+                  </p>
+                  <div className="result-highlight__meta">
+                    <span>{result.model_provenance.model_name}</span>
+                    <span>{result.model_provenance.model_version}</span>
+                    <span>
+                      {result.is_synthetic
+                        ? "Synthetic training data"
+                        : "Training data not marked synthetic"}
+                    </span>
+                  </div>
+                </div>
+              </Surface>
+              <Surface>
+                <div className="surface-header">
+                  <div>
+                    <h2>Environmental context</h2>
+                    <p>
+                      Risk signals are shown only when returned by the service.
+                    </p>
+                  </div>
+                  <DataBadge compact freshness="unavailable" />
+                </div>
+                <div className="surface-body">
+                  <RiskOverview risk={result.risk_context} />
+                </div>
+              </Surface>
+              <Surface>
+                <div className="surface-header">
+                  <div>
+                    <h2>Evidence and limitation</h2>
+                    <p>{result.model_provenance.limitation}</p>
+                  </div>
+                </div>
+                <div className="surface-body">
+                  {result.citations.length ? (
+                    result.citations.map((citation) => (
+                      <div className="insight-card" key={citation.document_id}>
+                        <strong style={{ display: "block", margin: 0 }}>
+                          {citation.title}
+                        </strong>
+                        <p>
+                          {citation.organization} ·{" "}
+                          {citation.source_type || "Source"}
+                        </p>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="chart-empty">
+                      No citations were returned with this analysis.
+                    </div>
+                  )}
+                </div>
+              </Surface>
+            </>
+          ) : (
+            <Surface>
+              <div className="empty-state">
+                <div className="empty-state__icon">
+                  <FlaskConical size={20} />
+                </div>
+                <h3>Analysis appears here</h3>
+                <p>
+                  Enter all five measurements and run an analysis to see the
+                  returned category, model provenance, environmental context,
+                  and citations.
+                </p>
+              </div>
+            </Surface>
           )}
-
-          {/* Evidence Citations */}
-          <CitationList citations={result.citations} />
         </div>
-      )}
-    </div>
+      </div>
+    </>
   );
-};
-
-export default Soil;
+}

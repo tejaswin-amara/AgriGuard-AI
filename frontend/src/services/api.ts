@@ -12,12 +12,15 @@ import type {
   FarmContextResponse,
   FarmCreateInput,
   GeocodedLocation,
+  HealthStatus,
   NewsData,
   ProviderStatusInfo,
   SoilAdviseRequest,
   SoilAdviseResponse,
   WeatherData,
 } from "../types";
+
+type RequestOptions = { signal?: AbortSignal };
 
 export const apiClient = axios.create({
   baseURL: "/api/v1",
@@ -52,8 +55,8 @@ export const farmService = {
     return res.data;
   },
 
-  async listFarms(): Promise<Farm[]> {
-    const res = await apiClient.get<Farm[]>("/farms");
+  async listFarms(options?: RequestOptions): Promise<Farm[]> {
+    const res = await apiClient.get<Farm[]>("/farms", options);
     return res.data;
   },
 
@@ -62,19 +65,30 @@ export const farmService = {
     return res.data;
   },
 
-  async getFarmContext(farmId: number): Promise<FarmContextResponse> {
+  async getFarmContext(
+    farmId: number,
+    options?: RequestOptions,
+  ): Promise<FarmContextResponse> {
     const res = await apiClient.get<FarmContextResponse>(
       `/farms/${farmId}/context`,
+      options,
     );
     return res.data;
   },
 };
 
 export const locationService = {
-  async geocode(query: string): Promise<GeocodedLocation> {
-    const res = await apiClient.post<GeocodedLocation>("/location/geocode", {
-      query,
-    });
+  async geocode(
+    query: string,
+    options?: RequestOptions,
+  ): Promise<GeocodedLocation> {
+    const res = await apiClient.post<GeocodedLocation>(
+      "/location/geocode",
+      {
+        query,
+      },
+      options,
+    );
     return res.data;
   },
 
@@ -87,33 +101,52 @@ export const locationService = {
 };
 
 export const weatherService = {
-  async getWeather(lat: number, lon: number): Promise<WeatherData> {
+  async getWeather(
+    lat: number,
+    lon: number,
+    options?: RequestOptions,
+  ): Promise<WeatherData> {
     const res = await apiClient.get<WeatherData>("/weather", {
       params: { lat, lon },
+      signal: options?.signal,
     });
     return res.data;
   },
 
-  async getClimate(lat: number, lon: number): Promise<ClimateData> {
+  async getClimate(
+    lat: number,
+    lon: number,
+    options?: RequestOptions,
+  ): Promise<ClimateData> {
     const res = await apiClient.get<ClimateData>("/climate", {
       params: { lat, lon },
+      signal: options?.signal,
     });
     return res.data;
   },
 };
 
 export const environmentService = {
-  async getAirQuality(lat: number, lon: number): Promise<AirQualityData> {
+  async getAirQuality(
+    lat: number,
+    lon: number,
+    options?: RequestOptions,
+  ): Promise<AirQualityData> {
     const res = await apiClient.get<AirQualityData>(
       "/environment/air-quality",
-      { params: { lat, lon } },
+      { params: { lat, lon }, signal: options?.signal },
     );
     return res.data;
   },
 
-  async getElevation(lat: number, lon: number): Promise<ElevationData> {
+  async getElevation(
+    lat: number,
+    lon: number,
+    options?: RequestOptions,
+  ): Promise<ElevationData> {
     const res = await apiClient.get<ElevationData>("/environment/elevation", {
       params: { lat, lon },
+      signal: options?.signal,
     });
     return res.data;
   },
@@ -126,17 +159,35 @@ export const providerService = {
   },
 };
 
+export const healthService = {
+  async getHealth(options?: RequestOptions): Promise<HealthStatus> {
+    const res = await apiClient.get<HealthStatus>("/health", options);
+    return res.data;
+  },
+};
+
 export const newsService = {
-  async getAgriculturalNews(query = "agriculture"): Promise<NewsData> {
-    const res = await apiClient.get<NewsData>("/news", { params: { query } });
+  async getAgriculturalNews(
+    query = "agriculture",
+    options?: RequestOptions,
+  ): Promise<NewsData> {
+    const res = await apiClient.get<NewsData>("/news", {
+      params: { query },
+      signal: options?.signal,
+    });
     return res.data;
   },
 };
 
 export const biodiversityService = {
-  async getBiodiversity(lat: number, lon: number): Promise<BiodiversityData> {
+  async getBiodiversity(
+    lat: number,
+    lon: number,
+    options?: RequestOptions,
+  ): Promise<BiodiversityData> {
     const res = await apiClient.get<BiodiversityData>("/biodiversity", {
       params: { lat, lon },
+      signal: options?.signal,
     });
     return res.data;
   },
@@ -184,9 +235,13 @@ export const advisoryService = {
     return res.data;
   },
 
-  async listAdvisories(farmId?: number): Promise<AdvisoryDetailResponse[]> {
+  async listAdvisories(
+    farmId?: number,
+    options?: RequestOptions,
+  ): Promise<AdvisoryDetailResponse[]> {
     const res = await apiClient.get<AdvisoryDetailResponse[]>("/advisories", {
       params: { farm_id: farmId },
+      signal: options?.signal,
     });
     return res.data;
   },

@@ -1,97 +1,188 @@
-import type React from "react";
+import {
+  CloudSun,
+  Code2,
+  Database,
+  MapPinned,
+  Network,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  PageHeading,
+  SectionEyebrow,
+  StatusPill,
+  Surface,
+} from "../components/ui";
 
-export const About: React.FC = () => {
+const providers = [
+  [
+    "Open-Meteo",
+    "Weather, ET₀, VPD, soil temperature and moisture",
+    "Core",
+    "30 min cache",
+  ],
+  [
+    "NASA POWER",
+    "Historical agroclimate and rainfall context",
+    "Core",
+    "24 hour cache",
+  ],
+  ["Nominatim / OSM", "Forward and reverse geocoding", "Core", "7 day cache"],
+  [
+    "OpenAQ",
+    "Air quality observations when available",
+    "Optional",
+    "1 hour cache",
+  ],
+  ["Open Topo Data", "Terrain elevation context", "Optional", "7 day cache"],
+  ["GBIF", "Biodiversity observations", "Optional", "24 hour cache"],
+];
+
+export default function About() {
   return (
-    <div className="space-y-6">
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900">
-          About AgriGuard AI Platform
-        </h1>
-        <p className="text-sm text-gray-600">
-          Built for the 1M1B AI for Sustainability Virtual Internship (with IBM
-          SkillsBuild & AICTE).
-        </p>
-
-        <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2 text-xs text-emerald-900">
-          <div className="font-bold text-sm">System Architecture Overview</div>
-          <p>
-            AgriGuard AI integrates a deterministic leaf-image validation demo
-            (Pillow), synthetic-data XGBoost soil classification, Open-Meteo
-            live weather, NASA POWER 30-day agroclimate baselines, Nominatim
-            geocoding, OpenAQ air quality, Open Topo Data relief, GBIF
-            biodiversity observations, an 8-document ChromaDB RAG corpus, and a
-            local deterministic / optional IBM Granite advisory layer into a
-            local-first agricultural decision-support prototype.
-          </p>
+    <>
+      <PageHeading
+        eyebrow="Governance / platform notes"
+        title="A field-intelligence layer, not a black box."
+        description="AgriGuard brings location context, public environmental data, prototype analysis services, and grounded advisory records into one calm operating surface."
+        actions={<StatusPill tone="neutral">Open architecture</StatusPill>}
+      />
+      <div className="dashboard-grid">
+        <Surface accent>
+          <div className="surface-body" style={{ padding: 27 }}>
+            <SectionEyebrow>What it is</SectionEyebrow>
+            <h2
+              style={{
+                color: "#f4f6e7",
+                margin: "16px 0 10px",
+                font: "600 34px var(--font-display)",
+                letterSpacing: "-.045em",
+              }}
+            >
+              The useful middle layer between raw data and field work.
+            </h2>
+            <p
+              style={{
+                color: "#aec4ac",
+                fontSize: 12,
+                lineHeight: 1.7,
+                margin: 0,
+              }}
+            >
+              The frontend keeps a farmer or analyst oriented around one
+              selected plot, while each backend response remains responsible for
+              its own source, freshness, and limitation metadata.
+            </p>
+          </div>
+        </Surface>
+        <Surface>
+          <div className="surface-header">
+            <div>
+              <h2>System shape</h2>
+              <p>
+                Current project architecture, kept intentionally close to the
+                existing stack.
+              </p>
+            </div>
+          </div>
+          <div className="surface-body">
+            <div className="stack">
+              <div className="quick-action">
+                <span className="quick-action__icon">
+                  <Code2 size={16} />
+                </span>
+                <span>
+                  <strong>React + TypeScript</strong>
+                  <small>Vite frontend with route-level workspaces</small>
+                </span>
+              </div>
+              <div className="quick-action">
+                <span className="quick-action__icon">
+                  <Database size={16} />
+                </span>
+                <span>
+                  <strong>FastAPI + PostgreSQL</strong>
+                  <small>
+                    Existing /api/v1 contract and persisted farm/advisory
+                    records
+                  </small>
+                </span>
+              </div>
+              <div className="quick-action">
+                <span className="quick-action__icon">
+                  <Network size={16} />
+                </span>
+                <span>
+                  <strong>Provider registry</strong>
+                  <small>
+                    External sources with caching, fallback, and health checks
+                  </small>
+                </span>
+              </div>
+            </div>
+          </div>
+        </Surface>
+      </div>
+      <Surface>
+        <div className="surface-header">
+          <div>
+            <SectionEyebrow>Integration catalogue</SectionEyebrow>
+            <h2 style={{ marginTop: 8 }}>What feeds the field context</h2>
+            <p>
+              Capabilities and cache posture are shown as documented by the
+              current backend implementation.
+            </p>
+          </div>
+          <CloudSun size={21} color="var(--forest-700)" />
         </div>
-
-        <div className="space-y-2">
-          <h2 className="text-base font-bold text-gray-900">
-            Integrated Public API Catalog Matrix
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left text-gray-600 border border-gray-200">
-              <thead className="bg-slate-100 text-gray-800 font-bold uppercase text-[10px]">
+        <div className="surface-body">
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <th className="p-2.5 border-b">Provider</th>
-                  <th className="p-2.5 border-b">Capability</th>
-                  <th className="p-2.5 border-b">Type</th>
-                  <th className="p-2.5 border-b">Cache Policy</th>
-                  <th className="p-2.5 border-b">Attribution</th>
+                  <th>Provider</th>
+                  <th>Capability</th>
+                  <th>Role</th>
+                  <th>Cache posture</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
-                <tr>
-                  <td className="p-2.5 font-bold">Open-Meteo</td>
-                  <td className="p-2.5">
-                    Weather, ET0, VPD, Soil Temp/Moisture
-                  </td>
-                  <td className="p-2.5">Core (Required)</td>
-                  <td className="p-2.5 font-mono">30 mins</td>
-                  <td className="p-2.5">Open-Meteo.com</td>
-                </tr>
-                <tr>
-                  <td className="p-2.5 font-bold">NASA POWER</td>
-                  <td className="p-2.5">30-Day Agroclimate, Rain, GDD</td>
-                  <td className="p-2.5">Core (Required)</td>
-                  <td className="p-2.5 font-mono">24 hours</td>
-                  <td className="p-2.5">NASA POWER Program</td>
-                </tr>
-                <tr>
-                  <td className="p-2.5 font-bold">Nominatim OSM</td>
-                  <td className="p-2.5">Forward & Reverse Geocoding</td>
-                  <td className="p-2.5">Core (Required)</td>
-                  <td className="p-2.5 font-mono">7 days</td>
-                  <td className="p-2.5">OpenStreetMap Contributors</td>
-                </tr>
-                <tr>
-                  <td className="p-2.5 font-bold">OpenAQ</td>
-                  <td className="p-2.5">Environmental Air Quality</td>
-                  <td className="p-2.5">Optional</td>
-                  <td className="p-2.5 font-mono">1 hour</td>
-                  <td className="p-2.5">OpenAQ Community</td>
-                </tr>
-                <tr>
-                  <td className="p-2.5 font-bold">Open Topo Data</td>
-                  <td className="p-2.5">Terrain Relief Elevation</td>
-                  <td className="p-2.5">Optional</td>
-                  <td className="p-2.5 font-mono">7 days</td>
-                  <td className="p-2.5">ETOPO1 Global Relief Model</td>
-                </tr>
-                <tr>
-                  <td className="p-2.5 font-bold">GBIF</td>
-                  <td className="p-2.5">Biodiversity & Species Occurrences</td>
-                  <td className="p-2.5">Optional</td>
-                  <td className="p-2.5 font-mono">24 hours</td>
-                  <td className="p-2.5">GBIF Facility</td>
-                </tr>
+              <tbody>
+                {providers.map(([provider, capability, role, cache]) => (
+                  <tr key={provider}>
+                    <td>{provider}</td>
+                    <td>{capability}</td>
+                    <td>
+                      <StatusPill tone={role === "Core" ? "good" : "neutral"}>
+                        {role}
+                      </StatusPill>
+                    </td>
+                    <td>{cache}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </div>
+      </Surface>
+      <div className="callout-grid" style={{ marginTop: 18 }}>
+        <article className="callout">
+          <MapPinned size={19} color="var(--forest-700)" />
+          <h3>Location is the frame</h3>
+          <p>
+            Farm setup resolves the human location query into coordinates so
+            weather, climate, and environmental sources stay anchored to a real
+            place.
+          </p>
+        </article>
+        <article className="callout">
+          <ShieldCheck size={19} color="var(--forest-700)" />
+          <h3>Limitations stay attached</h3>
+          <p>
+            Soil and crop-condition outputs carry model provenance,
+            field-validation state, and the limitations returned by the backend
+            service.
+          </p>
+        </article>
       </div>
-    </div>
+    </>
   );
-};
-
-export default About;
+}

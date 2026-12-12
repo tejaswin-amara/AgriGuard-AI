@@ -1,364 +1,367 @@
-import type React from "react";
+import {
+  Droplets,
+  Gauge,
+  Leaf,
+  RefreshCw,
+  Thermometer,
+  Wind,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { FreshnessBadge } from "../components/FreshnessBadge";
-import { ProvenanceBadge } from "../components/ProvenanceBadge";
-import { RiskCard } from "../components/RiskCard";
+import { Link } from "react-router-dom";
+import {
+  DataBadge,
+  DataList,
+  EmptyState,
+  FarmSelect,
+  FieldMap,
+  ForecastChart,
+  InlineLink,
+  LoadingState,
+  MetricTile,
+  Notice,
+  PageHeading,
+  QuickAction,
+  RiskOverview,
+  SectionEyebrow,
+  StatusPill,
+  Surface,
+  WeatherGlyph,
+} from "../components/ui";
 import { farmService } from "../services/api";
-import type { Farm, FarmContextResponse, FreshnessState } from "../types";
+import type { Farm, FarmContextResponse } from "../types";
 
-export const Dashboard: React.FC = () => {
-  const [farms, setFarms] = useState<Farm[]>([]);
+function displayValue(value: number | undefined, unit: string, digits = 1) {
+  return value == null || !Number.isFinite(value)
+    ? "—"
+    : `${value.toFixed(digits)}${unit}`;
+}
+
+function formatCoordinate(
+  value: number | undefined,
+  positive: string,
+  negative: string,
+) {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return `${Math.abs(value).toFixed(3)}° ${value >= 0 ? positive : negative}`;
+}
+
+function riskTone(level?: string): "good" | "warning" | "danger" | "neutral" {
+  if (!level) return "neutral";
+  if (["low", "none"].includes(level.toLowerCase())) return "good";
+  if (["severe", "high"].includes(level.toLowerCase())) return "danger";
+  if (level.toLowerCase() === "insufficient_data") return "neutral";
+  return "warning";
+}
+
+export default function Dashboard() {
+  const [farms, setFarms] = useState<Farm[] | null>(null);
   const [selectedFarmId, setSelectedFarmId] = useState<number | null>(null);
   const [context, setContext] = useState<FarmContextResponse | null>(null);
+  const [contextRetry, setContextRetry] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [farmError, setFarmError] = useState<string | null>(null);
+  const [contextError, setContextError] = useState<string | null>(null);
 
-  const loadFarms = useCallback(async () => {
+  const loadFarms = useCallback(async (signal?: AbortSignal) => {
+    setFarmError(null);
     try {
-      const list = await farmService.listFarms();
+      const list = await farmService.listFarms({ signal });
       setFarms(list);
-      if (list.length > 0) {
-        setSelectedFarmId(list[0].id);
-      }
-    } catch (err: unknown) {
-      console.error(err);
-    }
-  }, []);
-
-  const loadContext = useCallback(async (farmId: number) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const ctx = await farmService.getFarmContext(farmId);
-      setContext(ctx);
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Failed to fetch farm context data.";
-      setError(msg);
-    } finally {
-      setIsLoading(false);
+      setSelectedFarmId((current) =>
+        current && list.some((farm) => farm.id === current)
+          ? current
+          : (list[0]?.id ?? null),
+      );
+    } catch (err) {
+      if (!signal?.aborted)
+        setFarmError(
+          err instanceof Error ? err.message : "Unable to load farm plots.",
+        );
     }
   }, []);
 
   useEffect(() => {
-    loadFarms();
+    const controller = new AbortController();
+    void loadFarms(controller.signal);
+    return () => controller.abort();
   }, [loadFarms]);
 
   useEffect(() => {
-    if (selectedFarmId) {
-      loadContext(selectedFarmId);
+    const retryAttempt = contextRetry;
+    if (!selectedFarmId) {
+      setContext(null);
+      setContextError(null);
+      return;
     }
-  }, [selectedFarmId, loadContext]);
+    const controller = new AbortController();
+    setIsLoading(true);
+    setContext(null);
+    setContextError(retryAttempt >= 0 ? null : "Unable to load field context.");
+    farmService
+      .getFarmContext(selectedFarmId, { signal: controller.signal })
+      .then(setContext)
+      .catch((err) => {
+        if (!controller.signal.aborted)
+          setContextError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load field context.",
+          );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+    return () => controller.abort();
+  }, [selectedFarmId, contextRetry]);
 
-  if (farms.length === 0) {
-    return (
-      <div className="bg-white p-8 rounded-xl border border-gray-200 shadow-sm text-center space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900">
-          AgriGuard AI — Welcome
-        </h1>
-        <p className="text-sm text-gray-600 max-w-lg mx-auto">
-          To get started, please setup your first farm plot to enable
-          context-aware weather, climate, soil, and crop disease intelligence.
-        </p>
-        <a
-          href="/farm"
-          className="inline-block px-5 py-2.5 bg-emerald-700 text-white rounded-lg text-sm font-semibold hover:bg-emerald-800"
-        >
-          Setup First Farm Plot &rarr;
-        </a>
-      </div>
-    );
-  }
+  const selectedFarm = farms?.find((farm) => farm.id === selectedFarmId);
 
   return (
-    <div className="space-y-6">
-      {/* Top Header & Farm Selector */}
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Farm Intelligence Dashboard
-          </h1>
-          <p className="text-xs text-gray-600 mt-0.5">
-            Real-time environmental context, short-term forecast, historical
-            climate baseline, and risk signals.
-          </p>
-        </div>
+    <>
+      <PageHeading
+        eyebrow="Field intelligence / live workspace"
+        title="See the field before you step into it."
+        description="A single operating view for environmental conditions, risk signals, and the evidence behind each advisory."
+        actions={
+          farms && farms.length > 0 ? (
+            <FarmSelect
+              farms={farms}
+              selectedFarmId={selectedFarmId}
+              onChange={setSelectedFarmId}
+            />
+          ) : undefined
+        }
+      />
 
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <label className="text-xs font-semibold uppercase text-gray-500 whitespace-nowrap">
-            Select Farm:
-          </label>
-          <select
-            value={selectedFarmId || ""}
-            onChange={(e) => setSelectedFarmId(Number(e.target.value))}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none w-full md:w-64"
+      {farmError && (
+        <Notice tone="danger">
+          <div>{farmError}</div>
+          <button
+            className="button button--secondary notice__action"
+            type="button"
+            onClick={() => void loadFarms()}
           >
-            {farms.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name} ({f.primary_crop})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
+            <RefreshCw size={14} />
+            Retry
+          </button>
+        </Notice>
+      )}
+      {contextError && (
+        <Notice tone="danger">
+          <div>
+            Field context could not be loaded for{" "}
+            {selectedFarm?.name || "this farm"}.<br />
+            <small>{contextError}</small>
+          </div>
+          <button
+            className="button button--secondary notice__action"
+            type="button"
+            onClick={() => setContextRetry((count) => count + 1)}
+          >
+            <RefreshCw size={14} />
+            Retry
+          </button>
+        </Notice>
+      )}
       {isLoading && (
-        <div className="p-8 text-center bg-white rounded-xl border border-gray-200 shadow-sm text-gray-500 text-sm">
-          Loading farm context from Open-Meteo, NASA POWER, and Nominatim...
+        <div style={{ marginTop: 20 }}>
+          <LoadingState label="Loading field context" />
         </div>
       )}
 
-      {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold">
-          {error}
-        </div>
+      {!isLoading && !farmError && farms?.length === 0 && (
+        <Surface>
+          <EmptyState
+            icon={<Leaf size={21} />}
+            title="Start with one farm plot"
+            description="Register a location and primary crop to unlock weather, climate, soil, and crop-condition context."
+            action={
+              <Link className="button button--primary" to="/farm">
+                Register a farm plot
+              </Link>
+            }
+          />
+        </Surface>
       )}
 
-      {context && !isLoading && (
+      {!isLoading && !contextError && context && (
         <>
-          {/* Location & Freshness Header */}
-          <div className="bg-emerald-900 text-white p-5 rounded-xl shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold">
-                  {context.location.display_name}
-                </h2>
-                <FreshnessBadge
-                  state={
-                    (context.freshness.weather as FreshnessState) ||
-                    "unavailable"
-                  }
-                />
+          <div className="dashboard-hero">
+            <section className="hero-copy">
+              <div className="hero-copy__top">
+                <SectionEyebrow>Selected plot / daily readout</SectionEyebrow>
+                <h2>{context.farm.name}</h2>
+                <p>
+                  Conditions are translated into a calm, traceable starting
+                  point for your next field decision — not a substitute for
+                  field inspection.
+                </p>
               </div>
-              <div className="text-xs text-emerald-200 mt-1 flex gap-4 font-mono">
-                <span>Lat: {context.location.latitude.toFixed(4)}°</span>
-                <span>Lon: {context.location.longitude.toFixed(4)}°</span>
-                {context.elevation && (
-                  <span>Elevation: {context.elevation.elevation_m}m</span>
-                )}
-                <span>Crop: {context.farm.primary_crop}</span>
+              <div className="hero-copy__footer">
+                <div className="hero-location">
+                  <WeatherGlyph />
+                  <div>
+                    <strong>{context.location.display_name}</strong>
+                    <small>
+                      {context.farm.primary_crop} ·{" "}
+                      {context.farm.plot_identifier ||
+                        "Plot identifier not provided"}
+                    </small>
+                  </div>
+                </div>
+                <div className="hero-note">
+                  {formatCoordinate(context.farm.latitude, "N", "S")}
+                  <br />
+                  {formatCoordinate(context.farm.longitude, "E", "W")}
+                </div>
               </div>
-            </div>
-
-            {context.weather && (
-              <ProvenanceBadge
-                provider={context.weather.provenance.provider_name}
-                quality={context.weather.provenance.data_quality}
+            </section>
+            <div className="dashboard-side">
+              <FieldMap
+                location={context.location.name}
+                farmName={context.farm.name}
+                crop={context.farm.primary_crop}
               />
-            )}
-          </div>
-
-          {/* Live Environmental Metrics Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-[11px] font-semibold text-gray-500 uppercase">
-                Temperature
-              </div>
-              <div className="text-2xl font-bold text-gray-900 mt-1">
-                {context.weather?.temperature_c != null
-                  ? `${context.weather.temperature_c}°C`
-                  : "UNAVAILABLE"}
-              </div>
-              <div className="text-[10px] text-gray-400 mt-1">Ambient 2m</div>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-[11px] font-semibold text-gray-500 uppercase">
-                Humidity
-              </div>
-              <div className="text-2xl font-bold text-gray-900 mt-1">
-                {context.weather?.humidity_pct != null
-                  ? `${context.weather.humidity_pct}%`
-                  : "UNAVAILABLE"}
-              </div>
-              <div className="text-[10px] text-gray-400 mt-1">
-                Relative Humidity
-              </div>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-[11px] font-semibold text-gray-500 uppercase">
-                Precipitation
-              </div>
-              <div className="text-2xl font-bold text-gray-900 mt-1">
-                {context.weather?.rainfall_mm != null
-                  ? `${context.weather.rainfall_mm} mm`
-                  : "UNAVAILABLE"}
-              </div>
-              <div className="text-[10px] text-gray-400 mt-1">Current Rain</div>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-[11px] font-semibold text-gray-500 uppercase">
-                Soil Moisture
-              </div>
-              <div className="text-2xl font-bold text-gray-900 mt-1">
-                {context.weather?.soil_moisture_m3m3 != null
-                  ? `${context.weather.soil_moisture_m3m3} m³/m³`
-                  : "UNAVAILABLE"}
-              </div>
-              <div className="text-[10px] text-gray-400 mt-1">Upper 0-1cm</div>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-[11px] font-semibold text-gray-500 uppercase">
-                Evapotranspiration
-              </div>
-              <div className="text-2xl font-bold text-gray-900 mt-1">
-                {context.weather?.et0_mm != null
-                  ? `${context.weather.et0_mm} mm`
-                  : "UNAVAILABLE"}
-              </div>
-              <div className="text-[10px] text-gray-400 mt-1">
-                Reference ET0
-              </div>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-[11px] font-semibold text-gray-500 uppercase">
-                VPD
-              </div>
-              <div className="text-2xl font-bold text-gray-900 mt-1">
-                {context.weather?.vpd_kpa != null
-                  ? `${context.weather.vpd_kpa} kPa`
-                  : "UNAVAILABLE"}
-              </div>
-              <div className="text-[10px] text-gray-400 mt-1">
-                Vapour Pressure Deficit
-              </div>
             </div>
           </div>
 
-          {/* Risk Card */}
-          <RiskCard riskContext={context.risk_context} />
-
-          {/* 7-Day Forecast & Historical Climate */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-3">
-              <div className="flex justify-between items-center border-b pb-3">
-                <h3 className="font-bold text-gray-900 text-sm">
-                  7-Day Agroclimate Forecast
-                </h3>
-                <FreshnessBadge
-                  state={
-                    (context.freshness.weather as FreshnessState) ||
-                    "unavailable"
-                  }
-                />
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-                {context.weather?.forecast ? (
-                  context.weather.forecast.map((f, i) => (
-                    <div
-                      key={i}
-                      className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-center space-y-1"
-                    >
-                      <div className="text-[11px] font-bold text-slate-700">
-                        {f.date.slice(5)}
-                      </div>
-                      <div className="text-xs font-semibold text-slate-900">
-                        {f.max_temp_c}° / {f.min_temp_c}°
-                      </div>
-                      <div className="text-[10px] text-blue-700 bg-blue-50 px-1 py-0.5 rounded">
-                        ☔ {f.precipitation_mm ?? 0}mm
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="col-span-full text-xs text-gray-400 py-4 text-center">
-                    Forecast data unavailable
-                  </div>
-                )}
-              </div>
+          <div className="metric-grid">
+            <MetricTile
+              label="Temperature"
+              value={displayValue(context.weather?.temperature_c, "°")}
+              helper="Ambient / 2 m"
+              icon={<Thermometer size={16} />}
+              tone="warm"
+            />
+            <MetricTile
+              label="Humidity"
+              value={displayValue(context.weather?.humidity_pct, "%", 0)}
+              helper="Relative humidity"
+              icon={<Droplets size={16} />}
+              tone="cool"
+            />
+            <MetricTile
+              label="Wind"
+              value={displayValue(context.weather?.wind_speed_kmh, " km/h")}
+              helper="Surface wind"
+              icon={<Wind size={16} />}
+            />
+            <MetricTile
+              label="Soil moisture"
+              value={displayValue(context.weather?.soil_moisture_m3m3, "", 3)}
+              helper="Upper soil layer"
+              icon={<Gauge size={16} />}
+            />
+            <MetricTile
+              label="Reference ET₀"
+              value={displayValue(context.weather?.et0_mm, " mm")}
+              helper="Evaporative demand"
+              icon={<Leaf size={16} />}
+              tone="dark"
+            />
+          </div>
+          <div className="provenance-strip">
+            <div>
+              <strong>Data posture</strong> ·{" "}
+              {context.risk_context?.overall_level ||
+                "Contextual signals available"}
             </div>
-
-            <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-3">
-              <div className="flex justify-between items-center border-b pb-3">
-                <h3 className="font-bold text-gray-900 text-sm">
-                  Historical Climate Baseline
-                </h3>
-                <FreshnessBadge
-                  state={
-                    (context.freshness.climate as FreshnessState) ||
-                    "unavailable"
-                  }
-                />
-              </div>
-              {context.climate ? (
-                <div className="text-xs space-y-2 text-gray-700">
-                  <div className="flex justify-between">
-                    <span>30-Day Total Rain:</span>
-                    <span className="font-bold">
-                      {context.climate.total_precipitation_mm ?? "--"} mm
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>7-Day Rain Sum:</span>
-                    <span className="font-bold">
-                      {context.climate.rainfall_7d_mm ?? "--"} mm
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Dry Spell Days:</span>
-                    <span className="font-bold">
-                      {context.climate.dry_spell_days ?? "--"} days
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Cumulative GDD:</span>
-                    <span className="font-bold">
-                      {context.climate.gdd_cumulative ?? "--"} °C-days
-                    </span>
-                  </div>
-                  <div className="pt-2 border-t text-[11px] text-gray-500">
-                    Source: {context.climate.provenance.provider_name}
-                  </div>
+            <span>
+              Sources and freshness stay attached to the reading ·{" "}
+              {context.location.provenance.provider_name}
+            </span>
+          </div>
+          <div className="dashboard-grid">
+            <Surface>
+              <div className="surface-header">
+                <div>
+                  <h2>Seven-day thermal outlook</h2>
+                  <p>
+                    Forecast values are shown only when returned by the weather
+                    provider.
+                  </p>
                 </div>
-              ) : (
-                <div className="text-xs text-gray-400 py-4 text-center">
-                  Climate baseline data unavailable
+                <DataBadge provenance={context.weather?.provenance} />
+              </div>
+              <div className="surface-body">
+                <ForecastChart forecast={context.weather?.forecast || []} />
+              </div>
+            </Surface>
+            <Surface>
+              <div className="surface-header">
+                <div>
+                  <h2>Risk watch</h2>
+                  <p>Qualitative signals, with the driver beside the label.</p>
                 </div>
-              )}
-            </div>
-          </div>
-
-          {/* Provider Status & Health */}
-          <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-3">
-            <h3 className="font-bold text-gray-900 text-sm border-b pb-3">
-              External Data Provider Status & Health
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {context.provider_status.map((p) => (
-                <div
-                  key={p.provider_id}
-                  className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1"
+                <StatusPill
+                  tone={riskTone(context.risk_context?.overall_level)}
                 >
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-slate-800">{p.name}</span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        p.status === "healthy"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-rose-100 text-rose-800"
-                      }`}
-                    >
-                      {p.status.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-slate-500 flex justify-between">
-                    <span>Category: {p.category}</span>
-                    {p.latency_ms && <span>{p.latency_ms} ms</span>}
-                  </div>
+                  {context.risk_context?.overall_level || "Unavailable"}
+                </StatusPill>
+              </div>
+              <div className="surface-body">
+                <RiskOverview risk={context.risk_context} />
+              </div>
+            </Surface>
+          </div>
+          <div className="dashboard-grid dashboard-grid--bottom">
+            <Surface>
+              <div className="surface-header">
+                <div>
+                  <h2>Move from signal to action</h2>
+                  <p>
+                    Shortcuts to the two analyses that need the most human
+                    context.
+                  </p>
                 </div>
-              ))}
-            </div>
+              </div>
+              <div className="surface-body">
+                <QuickAction
+                  to="/soil"
+                  icon={<Gauge size={16} />}
+                  label="Review soil health"
+                  description="Enter N–P–K, pH, and moisture readings"
+                />
+                <QuickAction
+                  to="/disease"
+                  icon={<Leaf size={16} />}
+                  label="Check crop condition"
+                  description="Upload a leaf image for model-assisted screening"
+                />
+                <QuickAction
+                  to="/insights"
+                  icon={<WeatherGlyph />}
+                  label="Open environmental insights"
+                  description="Explore weather, climate, and surrounding context"
+                />
+              </div>
+            </Surface>
+            <Surface>
+              <div className="surface-header">
+                <div>
+                  <h2>Source health</h2>
+                  <p>Provider availability for this workspace.</p>
+                </div>
+                <InlineLink to="/responsible-ai">How we label data</InlineLink>
+              </div>
+              <div className="surface-body">
+                <DataList
+                  items={context.provider_status.map((provider) => ({
+                    label: provider.name,
+                    value: provider.status,
+                    tone:
+                      provider.status === "healthy"
+                        ? "good"
+                        : provider.status === "degraded"
+                          ? "warning"
+                          : "neutral",
+                  }))}
+                />
+              </div>
+            </Surface>
           </div>
         </>
       )}
-    </div>
+    </>
   );
-};
-
-export default Dashboard;
+}

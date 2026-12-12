@@ -1,100 +1,174 @@
+import {
+  Activity,
+  CircleHelp,
+  ClipboardClock,
+  CloudSun,
+  FlaskConical,
+  LayoutDashboard,
+  Map as MapIcon,
+  ShieldCheck,
+} from "lucide-react";
 import type React from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { healthService } from "../services/api";
+import { LogoMark, StatusPill } from "./ui";
+
+const navGroups = [
+  {
+    key: "workspace",
+    items: [
+      { to: "/", key: "overview", icon: LayoutDashboard, end: true },
+      { to: "/farm", key: "farmPlots", icon: MapIcon, end: false },
+      { to: "/insights", key: "environmental", icon: CloudSun, end: false },
+    ],
+  },
+  {
+    key: "analysis",
+    items: [
+      { to: "/soil", key: "soilHealth", icon: FlaskConical, end: false },
+      { to: "/disease", key: "cropCondition", icon: Activity, end: false },
+      { to: "/history", key: "advisoryLog", icon: ClipboardClock, end: false },
+    ],
+  },
+  {
+    key: "governance",
+    items: [
+      {
+        to: "/responsible-ai",
+        key: "responsibleAI",
+        icon: ShieldCheck,
+        end: false,
+      },
+      { to: "/about", key: "aboutPlatform", icon: CircleHelp, end: false },
+    ],
+  },
+] as const;
+
+function isAbortError(error: unknown) {
+  return error instanceof DOMException && error.name === "AbortError";
+}
 
 export const Layout: React.FC = () => {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
+  const location = useLocation();
+  const [apiStatus, setApiStatus] = useState<
+    "loading" | "healthy" | "degraded" | "unavailable"
+  >("loading");
 
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
-  };
+  useEffect(() => {
+    const controller = new AbortController();
+    healthService
+      .getHealth({ signal: controller.signal })
+      .then((health) => setApiStatus(health.status))
+      .catch((error) => {
+        if (!isAbortError(error)) setApiStatus("unavailable");
+      });
+    return () => controller.abort();
+  }, []);
 
-  const navClass = ({ isActive }: { isActive: boolean }) =>
-    `px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-      isActive
-        ? "bg-emerald-700 text-white font-semibold"
-        : "text-emerald-100 hover:bg-emerald-800 hover:text-white"
-    }`;
+  const statusLabel = {
+    loading: t("status.checking"),
+    healthy: t("status.healthy"),
+    degraded: t("status.degraded"),
+    unavailable: t("status.unavailable"),
+  }[apiStatus];
+  const statusTone =
+    apiStatus === "healthy"
+      ? "good"
+      : apiStatus === "degraded"
+        ? "warning"
+        : apiStatus === "unavailable"
+          ? "danger"
+          : "neutral";
+  const dateLabel = new Intl.DateTimeFormat(i18n.language || undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date());
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      <header className="bg-emerald-900 text-white shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-3">
-              <Link
-                to="/"
-                className="flex items-center gap-2 font-bold text-xl text-white"
+    <div className="app-shell">
+      <aside className="app-sidebar">
+        <NavLink to="/" aria-label={t("nav.overview")}>
+          <LogoMark />
+        </NavLink>
+        <div className="sidebar-section">
+          {navGroups.map((group) => (
+            <div key={group.key} className="sidebar-nav-group">
+              <div className="sidebar-section__label">
+                {t(`navGroups.${group.key}`)}
+              </div>
+              <nav
+                className="sidebar-nav"
+                aria-label={t(`navGroups.${group.key}`)}
               >
-                <span className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white font-black">
-                  🌱
-                </span>
-                <span>AgriGuard AI</span>
-              </Link>
-              <span className="hidden sm:inline-block text-xs bg-emerald-800 text-emerald-200 px-2 py-0.5 rounded font-mono">
-                v2.2 Platform
-              </span>
+                {group.items.map(({ to, key, icon: Icon, end }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    aria-label={t(`nav.${key}`)}
+                    className={({ isActive }) =>
+                      `sidebar-link ${isActive ? "active" : ""}`
+                    }
+                  >
+                    <span className="sidebar-link__icon">
+                      <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+                    </span>
+                    <span>{t(`nav.${key}`)}</span>
+                  </NavLink>
+                ))}
+              </nav>
             </div>
-
-            <nav className="hidden md:flex items-center space-x-1">
-              <NavLink to="/" end className={navClass}>
-                Dashboard
-              </NavLink>
-              <NavLink to="/farm" className={navClass}>
-                Farms
-              </NavLink>
-              <NavLink to="/soil" className={navClass}>
-                Soil Health
-              </NavLink>
-              <NavLink to="/disease" className={navClass}>
-                Crop Disease
-              </NavLink>
-              <NavLink to="/insights" className={navClass}>
-                Insights & Data
-              </NavLink>
-              <NavLink to="/history" className={navClass}>
-                Advisory History
-              </NavLink>
-              <NavLink to="/responsible-ai" className={navClass}>
-                Responsible AI
-              </NavLink>
-              <NavLink to="/about" className={navClass}>
-                About
-              </NavLink>
-            </nav>
-
-            <div className="flex items-center gap-2">
-              <select
-                onChange={(e) => changeLanguage(e.target.value)}
-                value={i18n.language}
-                className="bg-emerald-800 text-emerald-100 text-xs rounded-md px-2 py-1.5 border border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-              >
-                <option value="en">English</option>
-                <option value="hi">हिंदी (Hindi)</option>
-                <option value="te">తెలుగు (Telugu)</option>
-              </select>
-            </div>
-          </div>
+          ))}
         </div>
-      </header>
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <Outlet />
-      </main>
-
-      <footer className="bg-white border-t border-slate-200 py-6 text-xs text-slate-500 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div>
-            &copy; 2026 AgriGuard AI — Context-Aware Agricultural Intelligence &
-            Decision Support
-          </div>
-          <div className="flex items-center gap-4 text-slate-600">
-            <span>
-              Powered by Open-Meteo • NASA POWER • OpenStreetMap • IBM WatsonX
+        <div className="sidebar-footer">
+          <div className="sidebar-status">
+            <span className="sidebar-status__label">
+              <i
+                className={`sidebar-status__dot sidebar-status__dot--${statusTone}`}
+              />{" "}
+              {t("status.apiLabel")}
             </span>
+            <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
           </div>
+          <div className="sidebar-version">AGRIGUARD / v2.2</div>
         </div>
-      </footer>
+      </aside>
+
+      <div className="app-main">
+        <header className="app-topbar">
+          <div className="topbar-context">
+            <span>{t("shell.workspace")}</span>
+            <span className="topbar-context__divider" />
+            <strong>
+              {location.pathname === "/"
+                ? t("shell.fieldOverview")
+                : location.pathname.slice(1).replaceAll("-", " ")}
+            </strong>
+          </div>
+          <div className="topbar-actions">
+            <span className="topbar-date">{dateLabel}</span>
+            <label>
+              <span className="sr-only">{t("shell.language")}</span>
+              <select
+                className="language-select"
+                onChange={(event) => i18n.changeLanguage(event.target.value)}
+                value={i18n.language}
+              >
+                <option value="en">EN</option>
+                <option value="hi">हिं</option>
+                <option value="te">తె</option>
+              </select>
+            </label>
+          </div>
+        </header>
+        <main className="app-content">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 };

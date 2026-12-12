@@ -158,6 +158,13 @@ export interface ProviderStatusInfo {
   error_message?: string;
 }
 
+export interface HealthStatus {
+  status: "healthy" | "degraded";
+  service: string;
+  version: string;
+  degraded_required_providers: string[];
+}
+
 export interface Citation {
   title: string;
   organization: string;

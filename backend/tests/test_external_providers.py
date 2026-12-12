@@ -95,6 +95,7 @@ async def test_farm_context_partial_provider_failure(monkeypatch):
 
     async def _fake_geocode(query: str) -> GeocodedLocation:
         return GeocodedLocation(
+            name="Warangal",
             display_name="Warangal, Telangana, India",
             latitude=17.9784,
             longitude=79.5941,
