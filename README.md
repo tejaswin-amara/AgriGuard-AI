@@ -340,7 +340,7 @@ For a lightweight Cloud MVP deployment without committing cloud secrets:
 | **Security & Containers** | Opt-in `X-API-Key` (`hmac.compare_digest`), configurable per-IP rate limiting (`RATE_LIMIT_PER_MINUTE`), `X-Request-ID` structured JSON logging, `AUTO_CREATE_TABLES` toggle, FastAPI + Nginx security headers, strict CORS, non-root `appuser` | TLS termination, multi-user auth/RBAC, Redis-backed distributed rate limiting, secret manager (e.g., Vault/Infisical) |
 | **ML & RAG** | Synthetic XGBoost soil model + `evaluate.py` benchmark, opt-in HF ViT / demo leaf inference, 8-doc ChromaDB RAG on persistent `rag_data` volume | Field-validated disease/soil weights, external managed vector service, peer-reviewed corpus |
 | **Storage & Ops** | In-process provider cache, image metadata key recorded in DB | Durable object storage for uploaded images, Redis shared cache, centralized logs/metrics |
-| **Quality Gates** | `59` backend `pytest` tests, `12` Playwright E2E tests, Ruff, Biome, Gitleaks, Trivy | Staging soak tests, SLO alerting, and incident runbook drills |
+| **Quality Gates** | `59` backend `pytest` tests, `8` Playwright E2E tests, Ruff, Biome, Gitleaks, Trivy | Staging soak tests, SLO alerting, and incident runbook drills |
 
 ## Quality checks
 
