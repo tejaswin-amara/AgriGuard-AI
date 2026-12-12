@@ -31,7 +31,20 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const contentType = String(response.headers["content-type"] || "");
+    if (
+      response.config.url?.startsWith("/") &&
+      contentType.includes("text/html")
+    ) {
+      return Promise.reject(
+        new Error(
+          "API route returned the frontend page. Configure the Cloudflare /api proxy and backend origin.",
+        ),
+      );
+    }
+    return response;
+  },
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 429) {
       const retryHeader = error.response.headers?.["retry-after"];
