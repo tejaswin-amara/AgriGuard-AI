@@ -2,78 +2,45 @@
 
 ## Scope
 
-This pass redesigns the React frontend while preserving the existing application architecture, route set, API service layer, response types, and backend contracts.
+This follow-up hardens the existing React redesign without changing the route set, API response contracts, visual direction, or dependency stack. The active routes are `/`, `/farm`, `/soil`, `/disease`, `/insights`, `/history`, `/responsible-ai`, and `/about`.
 
-Routes preserved:
+The unused `frontend/src/pages/Home.tsx` was removed. The root route is implemented by `Dashboard.tsx`.
 
-- `/`
-- `/farm`
-- `/soil`
-- `/disease`
-- `/insights`
-- `/history`
-- `/responsible-ai`
-- `/about`
+## Reliability and data-state behavior
 
-## Implementation shape
+The frontend now distinguishes loading, successful data, successful empty responses, partial provider failure, complete failure, and retry states. Farm loading errors remain separate from an empty farm list. Dashboard context requests and farm-dependent page requests use `AbortController`, so stale responses cannot replace newer selections.
 
-The redesign is implemented with the existing React 19, TypeScript, Vite, Tailwind CSS, React Router, Axios, i18next, and Lucide React stack. No new frontend dependency was introduced.
+`Insights.tsx` uses `Promise.allSettled` and retains successful weather, climate, environmental, biodiversity, and news responses when another provider fails. API health is read from `/api/v1/health`, and the shell shows the returned healthy or degraded state.
 
-The main additions are:
+Provenance and freshness labels are data-driven. Missing metadata is shown as `Unavailable`. The field map is an illustrative SVG and states that it is not georeferenced or sensor-derived. Coordinates use the actual sign of latitude and longitude when rendered as hemispheres.
 
-- `frontend/src/components/ui.tsx` for shared visual primitives and field-intelligence visualizations.
-- A redesigned `Layout.tsx` shell with grouped navigation, contextual route title, language selector, system status, and responsive behavior.
-- A design system in `frontend/src/index.css` using CSS custom properties and media queries.
-- Expanded English, Hindi, and Telugu resources in `frontend/src/i18n/index.ts`.
+Forecast rendering derives its vertical scale from returned values, includes numerical axis labels, marks minimum and maximum series, and provides an accessible daily table. Soil inputs begin blank, reject non-finite values, and validate required ranges. Disease preview object URLs are revoked on replacement, removal, and unmount. Editing a farm location invalidates prior geocoding results.
 
-The page components continue to call the existing service modules. The service boundary remains the source of truth for response shapes and failure behavior.
+## Accessibility and localization
 
-## API and state behavior
+Shared notices use status or alert roles. The shell, selectors, mobile navigation, tabs, charts, tables, forms, and focus states have accessible names or semantics. Insight tabs support left and right arrow navigation and update `aria-selected`, `aria-controls`, and roving tab focus.
 
-Existing services remain in use:
+English, Hindi, and Telugu resources cover the navigation, shell status labels, language control, and API status wording. The existing i18next setup remains the localization boundary.
 
-- `farmService`
-- `locationService`
-- `weatherService`
-- `environmentService`
-- `providerService`
-- `newsService`
-- `biodiversityService`
-- `diseaseService`
-- `soilService`
-- `advisoryService`
+## Backend fixture correction
 
-The redesign does not add mock success responses. Loading, unavailable, empty, stale, cached, and error states are rendered from the existing state flow. The browser preview showed `Request failed with status code 502` where the backend was not available. That message remains visible in the interface.
+The partial-provider-failure test now supplies the required `GeocodedLocation.name` field. No backend runtime behavior or API contract was changed.
 
-## Form and interaction decisions
-
-Farm setup keeps the existing location-resolution and save flow. Soil analysis keeps numeric inputs and target crop input. Crop condition keeps the existing image upload and analysis endpoint. The new presentation adds clearer labels, units, helper copy, focus styling, and limitations without changing payload semantics.
-
-The field map is a schematic SVG context layer. It is not presented as a live satellite map. This keeps the frontend honest when map tiles or geospatial data are unavailable.
-
-## Configuration
-
-`frontend/vite.config.ts` retains the existing API proxy and adds the ephemeral preview host to `server.allowedHosts`. This is needed for browser QA through the sandbox forwarding URL and does not alter the production API contract.
-
-## Local verification
+## Verification
 
 From `frontend/`:
 
 ```bash
-npm ci
+npx biome ci .
 npm run build
-npm run lint
-npm run dev
+npx playwright install --with-deps chromium
+npx playwright test
 ```
 
-The first three commands passed during this implementation. The dev server was run on port 5173. A bounded backend startup attempt was also made with the repository’s documented Uvicorn command, but this sandbox does not have the backend `sqlmodel` dependency installed, so live API verification could not proceed.
+The Biome gate, production build, and all 8 Chromium E2E tests passed in the sandbox. The E2E suite covers successful empty farms, farm API failure, soil validation, All Farms filtering, partial environmental provider failure, disease preview replacement, Hindi/Telugu navigation labels, and mobile navigation naming.
+
+Backend `pytest` and `ruff` were not available in the sandbox because those Python packages are not installed. The known provider-test fixture issue was corrected for CI. Existing API contracts and dependency versions were preserved.
 
 ## Delivery branch
 
-The redesign is prepared on:
-
-```text
-feat/agriguard-frontend-redesign
-```
-
-The final commit is recorded after the documentation and QA report are added.
+Changes are prepared on `feat/agriguard-frontend-redesign` for the existing open PR #114. The PR remains open and is not merged by this work.

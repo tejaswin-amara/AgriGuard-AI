@@ -13,7 +13,7 @@ Primary repository: `tejaswin-amara/AgriGuard-AI`
 ### Frontend
 - React 19, TypeScript 6, Vite 8, React Router 7
 - Axios (with `429` rate-limit retry/feedback interceptor), Tailwind CSS 4, i18next / react-i18next
-- Biome and Playwright (12 E2E tests)
+- Biome and Playwright (8 E2E regression tests)
 
 ### Backend
 - Python 3.12, FastAPI, Uvicorn
